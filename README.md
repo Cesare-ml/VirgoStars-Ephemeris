@@ -4,12 +4,13 @@
 
 **Status: the planetary Rust v1 contract is scoped separately from the experimental engine.** The official stable planetary package is available as [planetary-v1.0.0](https://github.com/Cesare-ml/VirgoStars-Ephemeris/releases/tag/planetary-v1.0.0); a separate Node/TypeScript planetary interface calls this same contract. The rest of the Rust core, older Node binding, backend-shaped facade, SPK and stellar APIs remain experimental. Limited SPK type-2 and type-3 geometric comparisons against CSPICE passed with real kernels; broader validation and production integration remain open. This is an original implementation, not a fork, translation, wrapper or redistribution of Swiss Ephemeris.
 
+The Python distribution [`vs-ephemeris` 1.1.0](https://pypi.org/project/vs-ephemeris/1.1.0/) is available with `pip install vs-ephemeris` and imports as `virgostars_planetary`. Its bundled IAU/HIP2 star subset has 411 names, 289 with astrometry; the remaining 122 are name-only. Radial velocity is absent and must be explicitly rejected or assumed zero. See the [data notice](bindings/planetary-python/python/virgostars_planetary/data/README.md) and [validation record](docs/IAU_HIP2_BUNDLED_CATALOG_2026-11-28.md) before scientific use.
 
 ## Purpose
 
 Provide verifiable astronomical quantities to [Astrological Functions](https://github.com/Cesare-ml/astrological-functions) and other clients, using NASA/JPL ephemerides with documented algorithms. The current experimental state reader supports the classic DE441 binary. Rust DAF/SPK **metadata indexing, type-2/3 J2000 direct states and ordered multi-kernel target–center chain composition** are experimental; non-J2000 frames, other SPK types and broader type-3/multi-kernel validation remain open. No login, database, Angular, artwork, interpretation texts, or VirgoStars application data belong here.
 
-**Language decision:** The canonical astronomical core is written in **Rust**. An experimental native Node binding exists; WebAssembly and PyO3/maturin Python bindings are planned. See [ADR-0001](docs/ADR-0001-RUST-CORE-AND-BINDINGS.md).
+**Language decision:** The canonical astronomical core is written in **Rust**. Native Node and PyO3/maturin Python adapters call the Rust core; WebAssembly remains planned. See [ADR-0001](docs/ADR-0001-RUST-CORE-AND-BINDINGS.md).
 
 **Separation of responsibilities:** `virgostars-ephemeris` handles time scales, kernel access, coordinates, physical/geometric corrections and eventually astronomical event primitives. `astrological-functions` handles zodiac/house methods, aspects, synodic phases, astrological events and application-facing chart models. VirgoStars production keeps using its current implementation until tested migration gates pass.
 

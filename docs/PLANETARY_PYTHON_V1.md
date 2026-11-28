@@ -6,12 +6,13 @@ Julian Date UT1, ΔT = TT−UT1, ΔT source and uncertainty. The exact frame,
 targets, rates and scientific limits are defined in the
 [planetary v1 contract](https://github.com/Cesare-ml/VirgoStars-Ephemeris/blob/main/docs/PLANETARY_V1_CONTRACT.md).
 
-The new distribution name is `vs-ephemeris`; after publication, install it with
+The distribution `vs-ephemeris` 1.1.0 is published on PyPI; install it with
 `pip install vs-ephemeris`. The Python import remains `virgostars_planetary`.
 The earlier 1.1.0 release remains available separately as
 `virgostars-planetary`; this rename does not alter that published release.
-Availability of `vs-ephemeris` on PyPI is not implied by this document. A
-locally built wheel can be installed with `pip install path/to/the-wheel.whl`.
+The public release contains Windows x64, Linux x64 (manylinux 2.35), and macOS
+x64/arm64 wheels and a source distribution. A locally built wheel can also be
+installed with `pip install path/to/the-wheel.whl`.
 The Windows wheel uses
 the CPython stable ABI for Python 3.10 and later. Other wheel platforms must be
 built and tested separately; the source distribution needs a Rust toolchain
