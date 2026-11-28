@@ -27,4 +27,4 @@ absent. The Gaia comparison leaves six discrepancies and 77 unmatched strict
 entries, and does not certify identities or range-wide accuracy. No DE441 or
 SPK kernel is included. See the [catalog validation record](IAU_HIP2_BUNDLED_CATALOG_2026-11-28.md)
 and its data notice for the full scientific contract, ownership and limitations.
-This record does not imply publication of the separate npm package.
+The separate npm package was subsequently published; see its [release record](VS_EPHEMERIS_NPM_1_1_0_2026-11-29.md).
