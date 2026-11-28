@@ -2,6 +2,14 @@
 
 Status: **planning and experimental implementation**, reviewed 2026-11-16. The classic Rust DE441 reader handles the classic binary `.eph` format. Experimental Rust modules index DAF/SPK metadata, evaluate supported J2000 frame-1 type-2/type-3 segments, and compose one- and multi-kernel target–center chains. A [limited type-2 DE440s comparison](SPK_NAIF_LOCAL_COMPARISON_2026-11-16.md) and [type-3/multi-kernel comparisons](SPK_NAIF_TYPE3_MULTI_KERNEL_2026-11-16.md) against CSPICE passed locally; provenance, scientific review and broader validation remain open. This is not a full SPICE implementation or production-ready. Historical JavaScript milestones below are retained as history. See the [current MVP checkpoint](MVP1_RECONCILIATION_2026-11-16.md). Gates below are acceptance criteria, not evidence of completion. CI complements independent astronomical validation.
 
+**Update, 2026-11-28:** [Planetary v1.0.0](https://github.com/Cesare-ml/VirgoStars-Ephemeris/releases/tag/planetary-v1.0.0)
+is a stable Git-source release for the narrowly scoped
+[`virgostars-planetary` contract](PLANETARY_V1_CONTRACT.md), not the entire
+core or every capability in the roadmap. Its verification and scientific
+limitations are recorded in the [release notes](PLANETARY_V1_RELEASE_NOTES.md).
+SPK, stars, the Node binding, remaining core interfaces and Desktop are not
+promoted to stable by that release. The phases below remain broader objectives.
+
 | Phase | Scope | Exit gate |
 |---|---|---|
 | E0 | Public project setup: architecture, clean-room rules, legal provenance, API proposals | Docs reviewed, CPAL-1.0 code license with required attribution, no proprietary payload |
@@ -23,7 +31,7 @@ The owner has set coverage of the documented Swiss Ephemeris capabilities as the
 ### Open decisions
 
 - Scope and packaging of thin Rust-backed WASM/TypeScript and Python interfaces, without separate astronomy implementations.
-- Precisely supported reference frames/corrections in first stable release.
+- Reference frames and corrections for capabilities outside the published planetary v1 contract.
 - Degree of support for past dates and BCE calendars; extreme ranges require independent Delta-T policy.
 - Kernel packaging/download mechanism for offline Astrolabio; no automatic downloading of multi-GB kernels.
 - Contributor review / funding / support model. None of these decisions block preparing an E1 prototype.
