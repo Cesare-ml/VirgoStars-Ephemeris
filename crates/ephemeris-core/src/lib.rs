@@ -92,3 +92,4 @@ pub mod mvp_lunar;
 pub mod mvp_planets;
 pub mod mvp_site;
 pub mod mvp_snapshot;
+pub mod planetary_v1;

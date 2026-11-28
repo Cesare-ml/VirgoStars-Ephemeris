@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: CPAL-1.0. Powered by VirgoStars; see LICENSE.
+# Modification (2026-11-28): versioned planetary-only Rust package.
+[package]
+name = "virgostars-planetary"
+version = "1.0.0"
+edition = "2021"
+license = "CPAL-1.0"
+publish = false
+description = "Versioned planetary interface over the VirgoStars ephemeris core"
+
+[dependencies]
+virgostars-ephemeris-core = { path = "../ephemeris-core", version = "=0.1.0" }
