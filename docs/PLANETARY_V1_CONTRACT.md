@@ -1,8 +1,8 @@
 # Planetary v1 Rust contract
 
 This document defines the compatibility boundary for the planetary MVP. The
-official stable package is identified by the published `planetary-v1.0.0`
-GitHub release and tag; this document alone does not assert publication. It does
+official stable package is available as the [planetary-v1.0.0 release](https://github.com/Cesare-ml/VirgoStars-Ephemeris/releases/tag/planetary-v1.0.0)
+and Git tag. It does
 not promote the remainder of the crate, the experimental Node binding,
 stellar calculations, SPK support, Desktop or the web server to stable.
 
@@ -96,7 +96,7 @@ meaning, units, time scale, corrections or supported targets requires a new
 versioned interface or a documented breaking release. Neither this contract nor
 the source tag constitutes a release of Desktop.
 
-After the GitHub release and tag exist, a Cargo consumer can use:
+A Cargo consumer can use:
 
 ```toml
 virgostars-planetary = { git = "https://github.com/Cesare-ml/VirgoStars-Ephemeris", tag = "planetary-v1.0.0", version = "1.0.0" }

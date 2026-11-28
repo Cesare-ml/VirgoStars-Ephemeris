@@ -2,7 +2,7 @@
 
 **A free and open-source astronomical ephemeris project for astrology applications — licensed under CPAL-1.0.**
 
-**Status: the planetary Rust v1 contract is scoped separately from the experimental engine.** The official stable planetary package is identified by the `planetary-v1.0.0` GitHub release and tag once published; the rest of the Rust core, Node binding, backend-shaped facade, SPK and stellar APIs remain experimental. Limited SPK type-2 and type-3 geometric comparisons against CSPICE passed with real kernels; broader validation and production integration remain open. This is an original implementation, not a fork, translation, wrapper or redistribution of Swiss Ephemeris.
+**Status: the planetary Rust v1 contract is scoped separately from the experimental engine.** The official stable planetary package is available as [planetary-v1.0.0](https://github.com/Cesare-ml/VirgoStars-Ephemeris/releases/tag/planetary-v1.0.0); the rest of the Rust core, Node binding, backend-shaped facade, SPK and stellar APIs remain experimental. Limited SPK type-2 and type-3 geometric comparisons against CSPICE passed with real kernels; broader validation and production integration remain open. This is an original implementation, not a fork, translation, wrapper or redistribution of Swiss Ephemeris.
 
 
 ## Purpose
