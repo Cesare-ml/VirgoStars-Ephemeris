@@ -55,3 +55,26 @@ cargo test -p virgostars-planetary project_identity_index_loads_with_explicit_hi
 
 This check exercises identity lookup and HIP2 file parsing, not astrophysical
 accuracy, authorization to redistribute the inputs, or complete coverage.
+
+### Prepare records for local Node or Python experiments
+
+The converter joins that TSV with the caller's complete HIP2 file through the
+Rust HIP2 reader. It outputs names for all input identities, but attaches HIP2
+astrometry only to entries that pass the explicitly chosen numeric policy.
+Non-HIP identities and rejected HIP2 solutions have no astrometry. Available
+radial velocities are carried from the input manifest; missing values remain
+null. `strict`, `traditional` and `experimental` are selection filters, not
+identity approval or accuracy guarantees. The earlier traditional policy was
+individually accepted for only 16 stars, not the whole catalog.
+
+```powershell
+cargo run --locked -p virgostars-planetary --example export_local_star_catalog -- `
+  <new-local-fixture.tsv> <hip2.dat> strict > <new-local-astrometry.tsv>
+node scripts/local_star_catalog_json.mjs <new-local-astrometry.tsv> <new-node-records.json> node
+node scripts/local_star_catalog_json.mjs <new-local-astrometry.tsv> <new-python-records.json> python
+```
+
+The JSON files are arrays for the corresponding `StarCatalog` constructor.
+Choose new output paths: the JSON converter refuses to overwrite an existing
+file. These files derive from caller-supplied materials and are local test
+artifacts; generation does not establish their redistribution rights.
