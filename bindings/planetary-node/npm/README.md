@@ -28,8 +28,22 @@ limitations are described in the [Node v1 documentation](https://github.com/Cesa
 The additive modern-epoch interface for lunar points, Chiron and explicitly
 supplied stellar astrometry is described in the [extended contract](https://github.com/Cesare-ml/VirgoStars-Ephemeris/blob/main/docs/PLANETARY_EXTENDED_V1.md).
 It uses true frames of date that differ from the planetary v1 mixed ecliptic.
-Chiron requires an additional, separately supplied type-21 SPK; stars require
-explicit caller-supplied astrometry. No SPK or catalog is bundled.
+Chiron requires an additional, separately supplied type-21 SPK. The package
+includes a separately attributed subset of 411 IAU names linked to HIP
+identifiers; 289 have HIP2 astrometry (280 strict and nine previously reviewed
+traditional solutions), and the rest are
+name-only. No SPK or DE441 file is bundled.
+
+```js
+const { StarCatalog } = require('vs-ephemeris');
+const stars = StarCatalog.builtin();
+console.log(stars.lookup('Regulus'));
+```
+
+The catalog has no radial velocities. Position calculations require an explicit
+choice to reject missing velocity or assume zero; the latter can introduce
+epoch-dependent error. Review `data/README.md` in the package for sources,
+terms, validation and scientific limitations.
 
 Source: [VirgoStars-Ephemeris](https://github.com/Cesare-ml/VirgoStars-Ephemeris).
 Original source is licensed under CPAL-1.0, including the applicable

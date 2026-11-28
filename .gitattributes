@@ -1,2 +1,3 @@
 /bindings/planetary-python/python/virgostars_planetary/_licenses/THIRD_PARTY_RUST.txt -text
 /third_party/napi-rs/*.LICENSE -text
+/bindings/planetary-python/python/virgostars_planetary/data/iau_hip2.json -text

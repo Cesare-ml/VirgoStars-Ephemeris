@@ -1,6 +1,9 @@
 # Stellar catalog distribution review — 2026-11-28
 
-**Status: research and local validation only. No catalog is approved or bundled.**
+**Status: historical review of the larger project-generated candidate.** A
+later, narrower IAU/HIP2 subset uses the owner's confirmed Hipparcos
+authorization and is described in its [data notice](../bindings/planetary-python/python/virgostars_planetary/data/README.md).
+The broader Swiss/NEC-derived candidate remains separate and is not bundled.
 This review does not change the repository license or authorize reuse of any
 third-party dataset. The owner has stated that an authorization exists; its
 source, covered datasets, permitted uses, recipients and distribution terms

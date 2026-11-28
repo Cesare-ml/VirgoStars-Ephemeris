@@ -47,7 +47,7 @@ if (!existsSync(notices)) throw new Error('Third-party license notices are missi
 if (!mode) {
   const state = spawnSync('git', ['status', '--porcelain', '--untracked-files=all', '--',
     'Cargo.toml', 'Cargo.lock', 'crates/planetary', 'crates/ephemeris-core', 'bindings/planetary-node',
-    'bindings/planetary-python/python/virgostars_planetary/_licenses', 'LICENSE', 'NOTICE',
+    'bindings/planetary-python/python/virgostars_planetary/_licenses', 'bindings/planetary-python/python/virgostars_planetary/data', 'LICENSE', 'NOTICE',
     'THIRD_PARTY_NOTICES.md', 'third_party/ERFA_LICENSE.txt'],
   {cwd:repo, encoding:'utf8'});
   if (state.status !== 0 || state.stdout.trim()) throw new Error('Package sources must be committed and clean.');
@@ -56,7 +56,7 @@ const git = spawnSync('git', ['ls-files', '-z', '--', 'Cargo.toml', 'Cargo.lock'
   'crates/ephemeris-core', 'bindings/planetary-node/Cargo.toml', 'bindings/planetary-node/Cargo.lock',
   'bindings/planetary-node/build.rs', 'bindings/planetary-node/src', 'bindings/planetary-node/index.js',
   'bindings/planetary-node/index.d.ts', 'bindings/planetary-node/package.json',
-  'bindings/planetary-node/scripts/build-native.mjs'], {cwd: repo, encoding: 'utf8'});
+  'bindings/planetary-node/scripts/build-native.mjs', 'bindings/planetary-python/python/virgostars_planetary/data'], {cwd: repo, encoding: 'utf8'});
 if (git.status !== 0) throw new Error(`Could not list tracked source: ${git.stderr}`);
 const sources = git.stdout.split('\0').filter(Boolean);
 if (!sources.includes('crates/planetary/src/lib.rs') || !sources.includes('crates/ephemeris-core/src/lib.rs')) {
@@ -77,6 +77,9 @@ for (const file of ['index.js', 'index.d.ts']) copy(join(binding, file), join(ou
 copy(join(binding, 'npm', 'README.md'), join(output, 'README.md'));
 for (const file of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'third_party/ERFA_LICENSE.txt']) copy(join(repo, file), join(output, file));
 copy(notices, join(output, 'THIRD_PARTY_LICENSES.txt'));
+for (const file of ['iau_hip2.json', 'README.md']) {
+  copy(join(repo, 'bindings/planetary-python/python/virgostars_planetary/data', file), join(output, 'data', file));
+}
 const digests = {};
 for (const platform of present) {
   const file = join(input, platform, 'virgostars_planetary.node');
@@ -89,7 +92,7 @@ const manifest = {
   description: 'Node.js and TypeScript planetary API backed by the VirgoStars Rust core',
   license: 'CPAL-1.0', main: 'index.js', types: 'index.d.ts', engines: {node: '>=20'},
   repository: {type: 'git', url: 'https://github.com/Cesare-ml/VirgoStars-Ephemeris.git'},
-  files: ['index.js', 'index.d.ts', 'README.md', 'native', 'source', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'third_party', 'THIRD_PARTY_LICENSES.txt']
+  files: ['index.js', 'index.d.ts', 'README.md', 'data', 'native', 'source', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'third_party', 'THIRD_PARTY_LICENSES.txt']
 };
 writeFileSync(join(output, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(JSON.stringify({output, platforms: present, testOnly: !!mode, sourceFiles: sources.length}));

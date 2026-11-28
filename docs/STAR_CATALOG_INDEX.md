@@ -1,11 +1,12 @@
 # Explicit stellar identity index
 
-`virgostars_planetary::star_catalog` indexes caller-supplied records. It is a
-building block for a future catalog, not a bundled star list, data license,
-identity certification, or guarantee of catalog coverage. Node and Python
-adapters expose the same index over explicit caller-supplied records. These
-APIs are source changes after the published 1.1.0 packages; they are not
-available in that release.
+`virgostars_planetary::star_catalog` indexes caller-supplied records. Node and
+Python adapters expose the same index and can load a bundled IAU/HIP2 subset
+with `StarCatalog.builtin()`. The subset has 411 names, with astrometry for 289;
+see its [source, attribution and limitations](../bindings/planetary-python/python/virgostars_planetary/data/README.md).
+Index validation is not identity certification or a guarantee of coverage.
+The earlier releases under the `virgostars-planetary` distribution names do
+not contain this bundled subset.
 
 Create a `StarCatalog` from `StarRecord` values. Each has a name, stable
 identifier, aliases, provenance label and optional `StarAstrometry`. Lookups

@@ -42,4 +42,16 @@ dependencies and external kernels retain their own terms. No kernel is included.
 
 The additive modern-epoch lunar, Chiron and explicit-astrometry star methods
 use separate conventions documented in the [extended contract](https://github.com/Cesare-ml/VirgoStars-Ephemeris/blob/main/docs/PLANETARY_EXTENDED_V1.md).
-They require caller-supplied data as described there; no SPK or catalog is bundled.
+Chiron requires a caller-supplied SPK. The package includes a separately
+attributed IAU/HIP2 subset of 411 searchable names, of which 289 have
+astrometry (280 strict and nine previously reviewed traditional solutions).
+The other 122 are name-only. No radial velocities
+are included: the caller must reject missing values or explicitly assume zero.
+The assumption may introduce epoch-dependent errors. Source, rights and
+validation limits are described in the bundled `data/README.md`.
+
+```python
+from virgostars_planetary import StarCatalog
+stars = StarCatalog.builtin()
+print(stars.lookup("Regulus"))
+```

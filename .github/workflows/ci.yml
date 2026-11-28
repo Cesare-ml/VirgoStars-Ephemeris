@@ -15,6 +15,7 @@
 # SPDX-License-Identifier: CPAL-1.0
 # Modification (2026-11-28): test the planetary Node adapter on three platforms.
 # Modification (2026-11-28): build non-published npm and Python candidate artifacts.
+# Modification (2026-11-28): validate the bundled stellar catalog offline.
 
 name: CI
 
@@ -109,6 +110,8 @@ jobs:
         with:
           python-version: '3.12'
       - uses: dtolnay/rust-toolchain@stable
+      - name: Check bundled star catalog and generator
+        run: python -m unittest discover -s scripts/tests -p 'test_prepare_iau_hip2_catalog.py' -v
       - name: Build Node native addon
         working-directory: bindings/planetary-node
         run: npm run build

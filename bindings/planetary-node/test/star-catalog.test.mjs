@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const require = createRequire(import.meta.url);
@@ -17,6 +17,24 @@ const records = [
   { name: 'Other', identifier: 'FIC 2', aliases: ['shared'], provenance: 'synthetic', astrometry: null },
 ];
 const fail = code => e => e instanceof PlanetaryError && e.code === code;
+test('bundled IAU/HIP2 catalog resolves names and keeps unavailable data explicit', () => {
+  const c = StarCatalog.builtin();
+  assert.equal(c.length, 411);
+  const records = JSON.parse(readFileSync(new URL('../../planetary-python/python/virgostars_planetary/data/iau_hip2.json', import.meta.url), 'utf8'));
+  for (const record of records) {
+    const actual = c.lookup(record.name);
+    assert.equal(actual.identifier, record.identifier);
+    assert.equal(c.lookup(record.identifier).name, record.name);
+    assert.equal(actual.astrometry?.parallaxMas ?? null, record.astrometry?.parallax_mas ?? null);
+  }
+  assert.equal(c.lookup('Regulus').identifier, 'HIP 49669');
+  assert.equal(c.lookup('HIP 32349').name, 'Sirius');
+  assert.match(c.lookup('Vega').provenance, /traditional numerical filter/);
+  assert.ok(c.lookup('Vega').astrometry);
+  assert.ok(c.lookup('Alula Australis').astrometry == null);
+  assert.ok(c.lookup('Regulus').astrometry.radialVelocityKmPerSecond == null);
+  assert.throws(() => c.lookup('not a star'), fail('STAR_NOT_FOUND'));
+});
 test('catalog searches identifiers and preserves ambiguous names', () => {
   const c = new StarCatalog(records);
   assert.equal(c.length, 2);

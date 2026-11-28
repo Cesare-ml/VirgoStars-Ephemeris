@@ -51,8 +51,10 @@ export interface StarRecord {
 export interface CatalogPosition {
   name: string; identifier: string; provenance: string; radialVelocityAssumedZero: boolean; position: StarPosition;
 }
-/** Indexes caller-supplied records; no stellar catalog is included. */
+/** Indexes explicit records or the separately attributed bundled IAU/HIP2 subset. */
 export class StarCatalog {
+  /** IAU names with strict-filtered HIP2 astrometry and nine documented exceptions. */
+  static builtin(): StarCatalog;
   constructor(records: StarRecord[]);
   readonly length: number;
   candidates(name: string): StarRecord[];
