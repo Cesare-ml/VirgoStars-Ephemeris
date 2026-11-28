@@ -16,6 +16,7 @@
 # Modification (2026-11-28): test the planetary Node adapter on three platforms.
 # Modification (2026-11-28): build non-published npm and Python candidate artifacts.
 # Modification (2026-11-28): validate the bundled stellar catalog offline.
+# Modification (2026-11-29): test the LSPM reference audit offline.
 
 name: CI
 
@@ -116,6 +117,7 @@ jobs:
           python -m unittest discover -s scripts/tests -p 'test_audit_iau_unavailable.py' -v
           python -m unittest discover -s scripts/tests -p 'test_audit_simbad_gaia_followup.py' -v
           python -m unittest discover -s scripts/tests -p 'test_audit_gaia_dr2_followup.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_audit_lspm_followup.py' -v
       - name: Build Node native addon
         working-directory: bindings/planetary-node
         run: npm run build
