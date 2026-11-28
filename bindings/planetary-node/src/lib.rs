@@ -6,7 +6,92 @@ use std::fs::File;
 use virgostars_planetary::extended::{
     self, ChironKernel, FixedStarCatalogEntry, JulianDateTdb, LunarPoint,
 };
+use virgostars_planetary::star_catalog::{
+    StarAstrometry as CoreStarAstrometry, StarCatalog, StarRecord as CoreStarRecord,
+};
 use virgostars_planetary::{calculate_ut1, Body, De441, ErrorKind, Ut1Time};
+
+#[napi(object)]
+pub struct CatalogAstrometry {
+    pub epoch_tdb: f64,
+    pub right_ascension_deg: f64,
+    pub declination_deg: f64,
+    pub proper_motion_ra_cos_dec_mas_per_year: f64,
+    pub proper_motion_dec_mas_per_year: f64,
+    pub parallax_mas: f64,
+    pub radial_velocity_km_per_second: Option<f64>,
+}
+#[napi(object)]
+pub struct CatalogRecord {
+    pub name: String,
+    pub identifier: String,
+    pub aliases: Vec<String>,
+    pub provenance: String,
+    pub astrometry: Option<CatalogAstrometry>,
+}
+impl From<CatalogRecord> for CoreStarRecord {
+    fn from(r: CatalogRecord) -> Self {
+        Self {
+            name: r.name,
+            identifier: r.identifier,
+            aliases: r.aliases,
+            provenance: r.provenance,
+            astrometry: r.astrometry.map(|a| CoreStarAstrometry {
+                epoch_tdb: a.epoch_tdb,
+                right_ascension_deg: a.right_ascension_deg,
+                declination_deg: a.declination_deg,
+                proper_motion_ra_cos_dec_mas_per_year: a.proper_motion_ra_cos_dec_mas_per_year,
+                proper_motion_dec_mas_per_year: a.proper_motion_dec_mas_per_year,
+                parallax_mas: a.parallax_mas,
+                radial_velocity_km_per_second: a.radial_velocity_km_per_second,
+            }),
+        }
+    }
+}
+impl From<&CoreStarRecord> for CatalogRecord {
+    fn from(r: &CoreStarRecord) -> Self {
+        Self {
+            name: r.name.clone(),
+            identifier: r.identifier.clone(),
+            aliases: r.aliases.clone(),
+            provenance: r.provenance.clone(),
+            astrometry: r.astrometry.as_ref().map(|a| CatalogAstrometry {
+                epoch_tdb: a.epoch_tdb,
+                right_ascension_deg: a.right_ascension_deg,
+                declination_deg: a.declination_deg,
+                proper_motion_ra_cos_dec_mas_per_year: a.proper_motion_ra_cos_dec_mas_per_year,
+                proper_motion_dec_mas_per_year: a.proper_motion_dec_mas_per_year,
+                parallax_mas: a.parallax_mas,
+                radial_velocity_km_per_second: a.radial_velocity_km_per_second,
+            }),
+        }
+    }
+}
+#[napi]
+pub struct NativeStarCatalog {
+    inner: StarCatalog,
+}
+#[napi]
+impl NativeStarCatalog {
+    #[napi(constructor)]
+    pub fn new(records: Vec<CatalogRecord>) -> Result<Self> {
+        let inner = StarCatalog::new(records.into_iter().map(Into::into).collect())
+            .map_err(|e| Error::new(Status::InvalidArg, e.to_string()))?;
+        Ok(Self { inner })
+    }
+    #[napi]
+    pub fn candidates(&self, name: String) -> Vec<CatalogRecord> {
+        self.inner
+            .lookup_candidates(&name)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+    #[napi(getter)]
+    pub fn length(&self) -> u32 {
+        self.inner.len() as u32
+    }
+}
 
 fn body(name: &str) -> Option<Body> {
     Some(match name {

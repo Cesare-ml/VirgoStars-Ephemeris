@@ -71,6 +71,66 @@ class PlanetaryTests(unittest.TestCase):
         self.assertEqual(result.exception.code, code)
         return result.exception
 
+    def test_explicit_star_catalog_search_and_calculation(self):
+        astrometry = {"epoch_tdb": 2451545, "right_ascension_deg": 90, "declination_deg": 20,
+                      "proper_motion_ra_cos_dec_mas_per_year": 10, "proper_motion_dec_mas_per_year": -20,
+                      "parallax_mas": 10}
+        records = [{"name": "Fictional", "identifier": "FIC 1", "aliases": ["shared"],
+                    "provenance": "synthetic", "astrometry": astrometry},
+                   {"name": "Other", "identifier": "FIC 2", "aliases": ["shared"], "provenance": "synthetic"}]
+        catalog = v.StarCatalog(records)
+        self.assertEqual(len(catalog), 2)
+        self.assertEqual(catalog.lookup(" fic 1 ")["name"], "Fictional")
+        self.assertEqual(len(catalog.candidates("SHARED")), 2)
+        for name, code in (("shared", "STAR_AMBIGUOUS"), ("unknown", "STAR_NOT_FOUND")):
+            with self.assertRaises(v.PlanetaryError) as error:
+                catalog.lookup(name)
+            self.assertEqual(error.exception.code, code)
+        with self.assertRaises(v.PlanetaryError) as error:
+            v.StarCatalog(records + [records[0]])
+        self.assertEqual(error.exception.code, "INVALID_CATALOG")
+        time = dict(jd_ut1=2461355, delta_t_seconds=64, uncertainty_seconds=2, source="test")
+        for name, code in (("Other", "MISSING_ASTROMETRY"), ("Fictional", "MISSING_RADIAL_VELOCITY")):
+            with self.assertRaises(v.PlanetaryError) as error:
+                catalog.calculate_ut1(self.engine, name, missing_velocity="reject", solar_deflection=False, **time)
+            self.assertEqual(error.exception.code, code)
+        result = catalog.calculate_ut1(self.engine, "Fictional", missing_velocity="assume_zero", solar_deflection=False, **time)
+        self.assertTrue(result["radial_velocity_assumed_zero"])
+        self.assertTrue(math.isfinite(result["position"]["ecliptic"]["longitude_deg"]))
+
+    @unittest.skipUnless(os.environ.get("DE441_PATH") and os.environ.get("NODE_PLANETARY_MODULE"),
+                         "real DE441 and local Node module are optional")
+    def test_catalog_node_python_real_de441_parity(self):
+        astrometry = {"epoch_tdb": 2451545, "right_ascension_deg": 90, "declination_deg": 20,
+                      "proper_motion_ra_cos_dec_mas_per_year": 10, "proper_motion_dec_mas_per_year": -20,
+                      "parallax_mas": 10}
+        catalog = v.StarCatalog([{"name": "Test", "identifier": "FIC 1", "aliases": ["test alias"],
+                                  "provenance": "synthetic", "astrometry": astrometry}])
+        engine = v.PlanetaryEngine(os.environ["DE441_PATH"])
+        try:
+            result = catalog.calculate_ut1(engine, "TEST ALIAS", missing_velocity="assume_zero", solar_deflection=False,
+                                           jd_ut1=2451545, delta_t_seconds=64, uncertainty_seconds=2, source="test")
+        finally:
+            engine.close()
+        script = """
+const {StarCatalog,PlanetaryEngine}=require(process.env.NODE_PLANETARY_MODULE);
+const c=new StarCatalog([{name:'Test',identifier:'FIC 1',aliases:['test alias'],provenance:'synthetic',
+ astrometry:{epochTdb:2451545,rightAscensionDeg:90,declinationDeg:20,properMotionRaCosDecMasPerYear:10,
+ properMotionDecMasPerYear:-20,parallaxMas:10}}]);
+const e=new PlanetaryEngine(process.env.DE441_PATH);
+const r=c.calculateUt1(e,'TEST ALIAS','assumeZero',false,
+ {jdUt1:2451545,deltaTSeconds:64,uncertaintySeconds:2,source:'test'});
+e.close(); console.log(JSON.stringify(r));
+"""
+        node = json.loads(subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True).stdout)
+        self.assertEqual(result["identifier"], node["identifier"])
+        self.assertEqual(result["radial_velocity_assumed_zero"], node["radialVelocityAssumedZero"])
+        for py, js in (("longitude_deg", "longitudeDeg"), ("latitude_deg", "latitudeDeg"),
+                       ("distance_au", "distanceAu"), ("longitude_rate_deg_per_tdb_day", "longitudeRateDegPerTdbDay"),
+                       ("latitude_rate_deg_per_tdb_day", "latitudeRateDegPerTdbDay"),
+                       ("distance_rate_au_per_tdb_day", "distanceRateAuPerTdbDay")):
+            self.assertEqual(result["position"]["ecliptic"][py], node["position"]["ecliptic"][js])
+
     def test_order_units_provenance_and_close(self):
         result = self.calc(["PlutoBarycenter", "Moon", "Sun"])
         self.assertEqual([p["target"] for p in result["positions"]], ["PlutoBarycenter", "Moon", "Sun"])

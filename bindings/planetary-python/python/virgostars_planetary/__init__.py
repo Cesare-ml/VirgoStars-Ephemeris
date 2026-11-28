@@ -35,6 +35,30 @@ class StarAstrometry(TypedDict):
     radial_velocity_km_per_second: float
 
 
+class _CatalogAstrometryRequired(TypedDict):
+    epoch_tdb: float
+    right_ascension_deg: float
+    declination_deg: float
+    proper_motion_ra_cos_dec_mas_per_year: float
+    proper_motion_dec_mas_per_year: float
+    parallax_mas: float
+
+
+class CatalogAstrometry(_CatalogAstrometryRequired, total=False):
+    radial_velocity_km_per_second: float | None
+
+
+class _StarRecordRequired(TypedDict):
+    name: str
+    identifier: str
+    aliases: list[str]
+    provenance: str
+
+
+class StarRecord(_StarRecordRequired, total=False):
+    astrometry: CatalogAstrometry | None
+
+
 class Epoch(TypedDict):
     jd_ut1: float
     jd_tt: float
@@ -78,6 +102,14 @@ class StarPosition(TypedDict):
     solar_deflection: bool
 
 
+class CatalogPosition(TypedDict):
+    name: str
+    identifier: str
+    provenance: str
+    radial_velocity_assumed_zero: bool
+    position: StarPosition
+
+
 class Position(TypedDict):
     target: Planet
     ecliptic_longitude_deg: float
@@ -109,6 +141,63 @@ _COORDINATE_KEYS = ("longitude_deg", "latitude_deg", "distance_au", "longitude_r
                     "latitude_rate_deg_per_tdb_day", "distance_rate_au_per_tdb_day")
 _STAR_KEYS = ("epoch_tdb", "right_ascension_deg", "declination_deg", "proper_motion_ra_cos_dec_mas_per_year",
               "proper_motion_dec_mas_per_year", "parallax_mas", "radial_velocity_km_per_second")
+
+
+class StarCatalog:
+    """Search explicit caller-provided identities; no star data is bundled."""
+    def __init__(self, records: list[StarRecord] | tuple[StarRecord, ...]):
+        if not isinstance(records, (list, tuple)):
+            raise PlanetaryError("INVALID_CATALOG", "Records must be a list or tuple.")
+        try:
+            values = []
+            for record in records:
+                astrometry = record.get("astrometry")
+                fields = None if astrometry is None else tuple(astrometry.get(key) for key in _STAR_KEYS)
+                values.append((record["name"], record["identifier"], record["aliases"],
+                               record["provenance"], fields))
+            self._catalog = _native.NativeStarCatalog(values)
+        except (TypeError, ValueError, KeyError, AttributeError, OverflowError) as exc:
+            raise PlanetaryError("INVALID_CATALOG", "Cannot construct star catalog.") from exc
+
+    def __len__(self) -> int:
+        return len(self._catalog)
+
+    def candidates(self, name: str) -> list[StarRecord]:
+        if not isinstance(name, str):
+            raise PlanetaryError("INVALID_ARGUMENT", "A name is required.")
+        return [{"name": n, "identifier": i, "aliases": aliases, "provenance": source,
+                 "astrometry": None if astrometry is None else dict(zip(_STAR_KEYS, astrometry))}
+                for n, i, aliases, source, astrometry in self._catalog.candidates(name)]
+
+    def lookup(self, name: str) -> StarRecord:
+        candidates = self.candidates(name)
+        if not candidates:
+            raise PlanetaryError("STAR_NOT_FOUND", "Star name not found.")
+        if len(candidates) != 1:
+            raise PlanetaryError("STAR_AMBIGUOUS", "Star name has multiple matches.")
+        return candidates[0]
+
+    def calculate_ut1(self, engine: "PlanetaryEngine", name: str, *,
+                      missing_velocity: Literal["reject", "assume_zero"], solar_deflection: bool,
+                      jd_ut1: float, delta_t_seconds: float, uncertainty_seconds: float,
+                      source: str) -> CatalogPosition:
+        if not isinstance(engine, PlanetaryEngine) or missing_velocity not in ("reject", "assume_zero"):
+            raise PlanetaryError("INVALID_ARGUMENT", "An engine and explicit radial-velocity policy are required.")
+        record = self.lookup(name)
+        astrometry = record["astrometry"]
+        if astrometry is None:
+            raise PlanetaryError("MISSING_ASTROMETRY", "Star astrometry is unavailable.")
+        assumed = astrometry["radial_velocity_km_per_second"] is None
+        if assumed and missing_velocity == "reject":
+            raise PlanetaryError("MISSING_RADIAL_VELOCITY", "Radial velocity is unavailable.")
+        astrometry = dict(astrometry)
+        if assumed:
+            astrometry["radial_velocity_km_per_second"] = 0.0
+        position = engine.calculate_star_ut1(astrometry, solar_deflection=solar_deflection, jd_ut1=jd_ut1,
+                                             delta_t_seconds=delta_t_seconds,
+                                             uncertainty_seconds=uncertainty_seconds, source=source)
+        return {"name": record["name"], "identifier": record["identifier"], "provenance": record["provenance"],
+                "radial_velocity_assumed_zero": assumed, "position": position}
 
 
 def _time_numbers(jd_ut1, delta_t_seconds, uncertainty_seconds, source):

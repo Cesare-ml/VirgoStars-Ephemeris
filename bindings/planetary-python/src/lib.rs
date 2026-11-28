@@ -6,7 +6,80 @@ use std::fs::File;
 use virgostars_planetary::extended::{
     self, ChironKernel, FixedStarCatalogEntry, JulianDateTdb, LunarPoint,
 };
+use virgostars_planetary::star_catalog::{
+    StarAstrometry as CoreStarAstrometry, StarCatalog, StarRecord as CoreStarRecord,
+};
 use virgostars_planetary::{calculate_ut1, Body, De441, ErrorKind, Ut1Time};
+
+type CatalogAstrometryInput = (f64, f64, f64, f64, f64, f64, Option<f64>);
+type CatalogRecordInput = (
+    String,
+    String,
+    Vec<String>,
+    String,
+    Option<CatalogAstrometryInput>,
+);
+
+#[pyclass]
+struct NativeStarCatalog {
+    inner: StarCatalog,
+}
+#[pymethods]
+impl NativeStarCatalog {
+    #[new]
+    fn new(records: Vec<CatalogRecordInput>) -> PyResult<Self> {
+        let records = records
+            .into_iter()
+            .map(
+                |(name, identifier, aliases, provenance, astrometry)| CoreStarRecord {
+                    name,
+                    identifier,
+                    aliases,
+                    provenance,
+                    astrometry: astrometry.map(|a| CoreStarAstrometry {
+                        epoch_tdb: a.0,
+                        right_ascension_deg: a.1,
+                        declination_deg: a.2,
+                        proper_motion_ra_cos_dec_mas_per_year: a.3,
+                        proper_motion_dec_mas_per_year: a.4,
+                        parallax_mas: a.5,
+                        radial_velocity_km_per_second: a.6,
+                    }),
+                },
+            )
+            .collect();
+        let inner = StarCatalog::new(records).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        Ok(Self { inner })
+    }
+    fn candidates(&self, name: &str) -> Vec<CatalogRecordInput> {
+        self.inner
+            .lookup_candidates(name)
+            .into_iter()
+            .map(|r| {
+                (
+                    r.name.clone(),
+                    r.identifier.clone(),
+                    r.aliases.clone(),
+                    r.provenance.clone(),
+                    r.astrometry.as_ref().map(|a| {
+                        (
+                            a.epoch_tdb,
+                            a.right_ascension_deg,
+                            a.declination_deg,
+                            a.proper_motion_ra_cos_dec_mas_per_year,
+                            a.proper_motion_dec_mas_per_year,
+                            a.parallax_mas,
+                            a.radial_velocity_km_per_second,
+                        )
+                    }),
+                )
+            })
+            .collect()
+    }
+    fn __len__(&self) -> usize {
+        self.inner.len()
+    }
+}
 
 fn body(name: &str) -> Option<Body> {
     Some(match name {
@@ -378,5 +451,6 @@ impl Engine {
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Engine>()?;
+    m.add_class::<NativeStarCatalog>()?;
     Ok(())
 }
