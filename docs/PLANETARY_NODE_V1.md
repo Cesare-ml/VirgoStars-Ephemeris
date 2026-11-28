@@ -7,8 +7,19 @@ contract](PLANETARY_V1_CONTRACT.md) through a separate Node-API addon in
 the older `bindings/node` facade, SPK, stars or Desktop to stable. The adapter
 contains no separate ephemeris arithmetic. Its package is private and is not
 published on npm; the source checkout and compiled addon are needed.
+The official v1 source release is identified by the GitHub release and Git tag
+`planetary-node-v1.0.0`; a change merged to `main` is not by itself evidence
+that the release has been published. See the [release notes](PLANETARY_NODE_V1_RELEASE_NOTES.md).
 
-From a complete source checkout, with Node.js 20 or later and a Rust toolchain:
+From a complete source checkout, with Node.js 20 or later and a Rust toolchain.
+Once the release tag has been published, the source can be obtained with:
+
+```sh
+git clone --branch planetary-node-v1.0.0 https://github.com/Cesare-ml/VirgoStars-Ephemeris.git
+cd VirgoStars-Ephemeris
+```
+
+Build and check it with:
 
 ```sh
 cd bindings/planetary-node
