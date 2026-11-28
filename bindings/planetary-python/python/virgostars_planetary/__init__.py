@@ -12,6 +12,27 @@ Planet = Literal["Sun", "Moon", "Mercury", "Venus", "MarsBarycenter", "JupiterBa
                  "SaturnBarycenter", "UranusBarycenter", "NeptuneBarycenter", "PlutoBarycenter"]
 PLANETS: tuple[Planet, ...] = ("Sun", "Moon", "Mercury", "Venus", "MarsBarycenter", "JupiterBarycenter",
                               "SaturnBarycenter", "UranusBarycenter", "NeptuneBarycenter", "PlutoBarycenter")
+LunarPoint = Literal["MeanNode", "TrueNode", "MeanApogee", "OsculatingApogee"]
+LUNAR_POINTS: tuple[LunarPoint, ...] = ("MeanNode", "TrueNode", "MeanApogee", "OsculatingApogee")
+
+
+class Coordinates(TypedDict):
+    longitude_deg: float
+    latitude_deg: float
+    distance_au: float
+    longitude_rate_deg_per_tdb_day: float
+    latitude_rate_deg_per_tdb_day: float
+    distance_rate_au_per_tdb_day: float
+
+
+class StarAstrometry(TypedDict):
+    epoch_tdb: float
+    right_ascension_deg: float
+    declination_deg: float
+    proper_motion_ra_cos_dec_mas_per_year: float
+    proper_motion_dec_mas_per_year: float
+    parallax_mas: float
+    radial_velocity_km_per_second: float
 
 
 class Epoch(TypedDict):
@@ -21,6 +42,40 @@ class Epoch(TypedDict):
     delta_t_seconds: float
     uncertainty_seconds: float
     delta_t_source: str
+
+
+class LunarPosition(TypedDict):
+    target: LunarPoint
+    ecliptic: Coordinates
+    equatorial: Coordinates
+
+
+class LunarSet(TypedDict):
+    epoch: Epoch
+    positions: list[LunarPosition]
+
+
+class ModernPlanetPosition(TypedDict):
+    target: Planet
+    ecliptic: Coordinates
+    equatorial: Coordinates
+
+
+class ModernPlanetSet(TypedDict):
+    epoch: Epoch
+    positions: list[ModernPlanetPosition]
+
+
+class ChironPosition(TypedDict):
+    epoch: Epoch
+    ecliptic: Coordinates
+    equatorial: Coordinates
+
+
+class StarPosition(TypedDict):
+    epoch: Epoch
+    ecliptic: Coordinates
+    solar_deflection: bool
 
 
 class Position(TypedDict):
@@ -49,6 +104,34 @@ class PlanetaryError(Exception):
         self.target = target
 
 
+_EPOCH_KEYS = ("jd_ut1", "jd_tt", "jd_tdb", "delta_t_seconds", "uncertainty_seconds", "delta_t_source")
+_COORDINATE_KEYS = ("longitude_deg", "latitude_deg", "distance_au", "longitude_rate_deg_per_tdb_day",
+                    "latitude_rate_deg_per_tdb_day", "distance_rate_au_per_tdb_day")
+_STAR_KEYS = ("epoch_tdb", "right_ascension_deg", "declination_deg", "proper_motion_ra_cos_dec_mas_per_year",
+              "proper_motion_dec_mas_per_year", "parallax_mas", "radial_velocity_km_per_second")
+
+
+def _time_numbers(jd_ut1, delta_t_seconds, uncertainty_seconds, source):
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool)
+               for x in (jd_ut1, delta_t_seconds, uncertainty_seconds)):
+        raise PlanetaryError("INVALID_TIME", "UT1, ΔT and its uncertainty must be numbers.")
+    if not isinstance(source, str):
+        raise PlanetaryError("INVALID_SOURCE", "A ΔT source string is required.")
+    try:
+        return float(jd_ut1), float(delta_t_seconds), float(uncertainty_seconds), source
+    except OverflowError as exc:
+        raise PlanetaryError("INVALID_TIME", "A time value is outside float range.") from exc
+
+
+def _checked(outcome):
+    result, error = outcome
+    if error is not None:
+        raise PlanetaryError(*error)
+    if result is None:
+        raise PlanetaryError("UNKNOWN", "Native adapter returned no result.")
+    return result
+
+
 class PlanetaryEngine:
     """Owns one caller-supplied classic DE441 file; calculations are synchronous."""
     def __init__(self, de441_path: str | PathLike[str]):
@@ -74,6 +157,69 @@ class PlanetaryEngine:
 
     def __exit__(self, exc_type, exc, tb):
         self.close()
+
+    def load_chiron(self, spk_path: str | PathLike[str]) -> None:
+        if self._closed:
+            raise PlanetaryError("ENGINE_CLOSED", "Engine is closed.")
+        try:
+            path = fspath(spk_path)
+        except TypeError as exc:
+            raise PlanetaryError("INVALID_ARGUMENT", "A Chiron SPK path is required.") from exc
+        if not isinstance(path, str) or not path:
+            raise PlanetaryError("INVALID_ARGUMENT", "A nonempty Chiron SPK path is required.")
+        error = self._engine.load_chiron(path)
+        if error is not None:
+            raise PlanetaryError(*error)
+
+    def calculate_lunar_points_ut1(self, targets: list[LunarPoint] | tuple[LunarPoint, ...], *, jd_ut1: float,
+                                   delta_t_seconds: float, uncertainty_seconds: float, source: str) -> LunarSet:
+        if self._closed:
+            raise PlanetaryError("ENGINE_CLOSED", "Engine is closed.")
+        if not isinstance(targets, (list, tuple)) or len(targets) > len(LUNAR_POINTS) or not all(isinstance(x, str) for x in targets):
+            raise PlanetaryError("INVALID_TARGETS", "Targets must be a list or tuple of lunar-point names.")
+        args = _time_numbers(jd_ut1, delta_t_seconds, uncertainty_seconds, source)
+        epoch, positions = _checked(self._engine.lunar_points(list(targets), *args))
+        return {"epoch": dict(zip(_EPOCH_KEYS, epoch)), "positions": [
+            {"target": name, "ecliptic": dict(zip(_COORDINATE_KEYS, ecliptic)),
+             "equatorial": dict(zip(_COORDINATE_KEYS, equatorial))} for name, ecliptic, equatorial in positions]}
+
+    def calculate_chiron_ut1(self, *, jd_ut1: float, delta_t_seconds: float, uncertainty_seconds: float, source: str) -> ChironPosition:
+        if self._closed:
+            raise PlanetaryError("ENGINE_CLOSED", "Engine is closed.")
+        args = _time_numbers(jd_ut1, delta_t_seconds, uncertainty_seconds, source)
+        epoch, ecliptic, equatorial = _checked(self._engine.chiron(*args))
+        return {"epoch": dict(zip(_EPOCH_KEYS, epoch)), "ecliptic": dict(zip(_COORDINATE_KEYS, ecliptic)),
+                "equatorial": dict(zip(_COORDINATE_KEYS, equatorial))}
+
+    def calculate_modern_planets_ut1(self, targets: list[Planet] | tuple[Planet, ...], *, jd_ut1: float,
+                                     delta_t_seconds: float, uncertainty_seconds: float, source: str) -> ModernPlanetSet:
+        if self._closed:
+            raise PlanetaryError("ENGINE_CLOSED", "Engine is closed.")
+        if not isinstance(targets, (list, tuple)) or len(targets) > len(PLANETS) or not all(isinstance(x, str) for x in targets):
+            raise PlanetaryError("INVALID_TARGETS", "Targets must be a list or tuple of planet names.")
+        args = _time_numbers(jd_ut1, delta_t_seconds, uncertainty_seconds, source)
+        epoch, positions = _checked(self._engine.modern_planets(list(targets), *args))
+        return {"epoch": dict(zip(_EPOCH_KEYS, epoch)), "positions": [
+            {"target": name, "ecliptic": dict(zip(_COORDINATE_KEYS, ecliptic)),
+             "equatorial": dict(zip(_COORDINATE_KEYS, equatorial))} for name, ecliptic, equatorial in positions]}
+
+    def calculate_star_ut1(self, astrometry: StarAstrometry, *, solar_deflection: bool, jd_ut1: float,
+                           delta_t_seconds: float, uncertainty_seconds: float, source: str) -> StarPosition:
+        if self._closed:
+            raise PlanetaryError("ENGINE_CLOSED", "Engine is closed.")
+        if not isinstance(astrometry, dict) or not isinstance(solar_deflection, bool) or not all(
+            key in astrometry and isinstance(astrometry[key], (int, float)) and not isinstance(astrometry[key], bool)
+            for key in _STAR_KEYS
+        ):
+            raise PlanetaryError("INVALID_ARGUMENT", "Explicit stellar astrometry and solar-deflection choice are required.")
+        args = _time_numbers(jd_ut1, delta_t_seconds, uncertainty_seconds, source)
+        try:
+            values = [float(astrometry[key]) for key in _STAR_KEYS]
+        except OverflowError as exc:
+            raise PlanetaryError("INVALID_ARGUMENT", "A stellar value is outside float range.") from exc
+        epoch, ecliptic, correction = _checked(self._engine.star(values, solar_deflection, *args))
+        return {"epoch": dict(zip(_EPOCH_KEYS, epoch)), "ecliptic": dict(zip(_COORDINATE_KEYS, ecliptic)),
+                "solar_deflection": correction}
 
     def calculate_ut1(self, targets: list[Planet] | tuple[Planet, ...], *, jd_ut1: float,
                       delta_t_seconds: float, uncertainty_seconds: float, source: str) -> PlanetarySet:
@@ -105,4 +251,4 @@ class PlanetaryEngine:
                 "positions": [dict(zip(position_keys, position)) for position in positions]}
 
 
-__all__ = ["PLANETS", "Planet", "Epoch", "Position", "PlanetarySet", "PlanetaryError", "PlanetaryEngine"]
+__all__ = ["PLANETS", "LUNAR_POINTS", "Planet", "LunarPoint", "Epoch", "Position", "Coordinates", "StarAstrometry", "LunarPosition", "LunarSet", "ModernPlanetPosition", "ModernPlanetSet", "ChironPosition", "StarPosition", "PlanetarySet", "PlanetaryError", "PlanetaryEngine"]

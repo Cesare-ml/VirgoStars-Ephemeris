@@ -178,14 +178,14 @@ version = "0.1.0"
 
 [[package]]
 name = "virgostars-planetary"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "virgostars-ephemeris-core",
 ]
 
 [[package]]
 name = "virgostars-planetary-python"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "pyo3",
  "virgostars-planetary",

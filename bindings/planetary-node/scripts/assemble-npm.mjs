@@ -47,7 +47,8 @@ if (!existsSync(notices)) throw new Error('Third-party license notices are missi
 if (!mode) {
   const state = spawnSync('git', ['status', '--porcelain', '--untracked-files=all', '--',
     'Cargo.toml', 'Cargo.lock', 'crates/planetary', 'crates/ephemeris-core', 'bindings/planetary-node',
-    'bindings/planetary-python/python/virgostars_planetary/_licenses', 'LICENSE', 'NOTICE'],
+    'bindings/planetary-python/python/virgostars_planetary/_licenses', 'LICENSE', 'NOTICE',
+    'THIRD_PARTY_NOTICES.md', 'third_party/ERFA_LICENSE.txt'],
   {cwd:repo, encoding:'utf8'});
   if (state.status !== 0 || state.stdout.trim()) throw new Error('Package sources must be committed and clean.');
 }
@@ -74,7 +75,7 @@ for (const file of sources) {
 }
 for (const file of ['index.js', 'index.d.ts']) copy(join(binding, file), join(output, file));
 copy(join(binding, 'npm', 'README.md'), join(output, 'README.md'));
-for (const file of ['LICENSE', 'NOTICE']) copy(join(repo, file), join(output, file));
+for (const file of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'third_party/ERFA_LICENSE.txt']) copy(join(repo, file), join(output, file));
 copy(notices, join(output, 'THIRD_PARTY_LICENSES.txt'));
 const digests = {};
 for (const platform of present) {
@@ -84,11 +85,11 @@ for (const platform of present) {
 }
 writeFileSync(join(output, 'native', 'sha256.json'), JSON.stringify(digests, null, 2) + '\n');
 const manifest = {
-  name: 'virgostars-planetary-node', version: '1.0.0', private: !!mode,
+  name: 'virgostars-planetary-node', version: '1.1.0', private: !!mode,
   description: 'Node.js and TypeScript planetary API backed by the VirgoStars Rust core',
   license: 'CPAL-1.0', main: 'index.js', types: 'index.d.ts', engines: {node: '>=20'},
   repository: {type: 'git', url: 'https://github.com/Cesare-ml/VirgoStars-Ephemeris.git'},
-  files: ['index.js', 'index.d.ts', 'README.md', 'native', 'source', 'LICENSE', 'NOTICE', 'THIRD_PARTY_LICENSES.txt']
+  files: ['index.js', 'index.d.ts', 'README.md', 'native', 'source', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'third_party', 'THIRD_PARTY_LICENSES.txt']
 };
 writeFileSync(join(output, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(JSON.stringify({output, platforms: present, testOnly: !!mode, sourceFiles: sources.length}));

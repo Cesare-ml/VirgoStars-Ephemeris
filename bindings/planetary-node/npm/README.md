@@ -25,6 +25,12 @@ are system barycenters. Compatibility rates per TDB day are not derivatives
 of the returned positions. The Rust and Node contract and its scientific
 limitations are described in the [Node v1 documentation](https://github.com/Cesare-ml/VirgoStars-Ephemeris/blob/main/docs/PLANETARY_NODE_V1.md).
 
+The additive modern-epoch interface for lunar points, Chiron and explicitly
+supplied stellar astrometry is described in the [extended contract](https://github.com/Cesare-ml/VirgoStars-Ephemeris/blob/main/docs/PLANETARY_EXTENDED_V1.md).
+It uses true frames of date that differ from the planetary v1 mixed ecliptic.
+Chiron requires an additional, separately supplied type-21 SPK; stars require
+explicit caller-supplied astrometry. No SPK or catalog is bundled.
+
 Source: [VirgoStars-Ephemeris](https://github.com/Cesare-ml/VirgoStars-Ephemeris).
 Original source is licensed under CPAL-1.0, including the applicable
 “Powered by VirgoStars” attribution. See LICENSE, NOTICE and the bundled
