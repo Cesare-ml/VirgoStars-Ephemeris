@@ -41,6 +41,25 @@ export interface StarAstrometry {
   properMotionRaCosDecMasPerYear: number; properMotionDecMasPerYear: number;
   parallaxMas: number; radialVelocityKmPerSecond: number;
 }
+export interface CatalogAstrometry extends Omit<StarAstrometry, 'radialVelocityKmPerSecond'> {
+  radialVelocityKmPerSecond?: number | null;
+}
+export interface StarRecord {
+  name: string; identifier: string; aliases: string[]; provenance: string;
+  astrometry?: CatalogAstrometry | null;
+}
+export interface CatalogPosition {
+  name: string; identifier: string; provenance: string; radialVelocityAssumedZero: boolean; position: StarPosition;
+}
+/** Indexes caller-supplied records; no stellar catalog is included. */
+export class StarCatalog {
+  constructor(records: StarRecord[]);
+  readonly length: number;
+  candidates(name: string): StarRecord[];
+  lookup(name: string): StarRecord;
+  calculateUt1(engine: PlanetaryEngine, name: string, missingVelocity: 'reject' | 'assumeZero',
+    solarDeflection: boolean, time: Ut1Time): CatalogPosition;
+}
 /** Code and optional failed target are stable; diagnostic messages are not. */
 export class PlanetaryError extends Error {
   constructor(code: string, message: string, target?: Planet | null, cause?: unknown);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CPAL-1.0. Powered by VirgoStars; see LICENSE.
 // Modification (2026-11-28): check the public TypeScript surface.
-import { PLANETS, LUNAR_POINTS, PlanetaryEngine, PlanetaryError, type Planet, type PlanetarySet, type StarAstrometry } from '../index';
+import { PLANETS, LUNAR_POINTS, PlanetaryEngine, PlanetaryError, StarCatalog, type Planet, type PlanetarySet, type StarAstrometry } from '../index';
 const engine = new PlanetaryEngine('external-de441.eph');
 const result: PlanetarySet = engine.calculateUt1(PLANETS, {
   jdUt1: 2451545, deltaTSeconds: 64, uncertaintySeconds: 2, source: 'example'
@@ -19,8 +19,11 @@ const planetLongitude: number = engine.calculateModernPlanetsUt1(PLANETS, time).
 engine.loadChiron('chiron.bsp');
 const chironDistance: number = engine.calculateChironUt1(time).ecliptic.distanceAu;
 const stellarLongitude: number = engine.calculateStarUt1(star, true, time).ecliptic.longitudeDeg;
+const catalog = new StarCatalog([{ name: 'Example', identifier: 'FIC 1', aliases: [], provenance: 'test', astrometry: star }]);
+const catalogPosition = catalog.calculateUt1(engine, 'Example', 'reject', false, time);
+const catalogLongitude: number = catalogPosition.position.ecliptic.longitudeDeg;
 engine.close();
-void [body, rate, source, code, lunarLongitude, planetLongitude, chironDistance, stellarLongitude];
+void [body, rate, source, code, lunarLongitude, planetLongitude, chironDistance, stellarLongitude, catalogLongitude];
 // @ts-expect-error Earth is not a supported v1 target.
 engine.calculateUt1(['Earth'], { jdUt1: 1, deltaTSeconds: 1, uncertaintySeconds: 1, source: 'x' });
 // @ts-expect-error Explicit ΔT provenance is required.
@@ -29,3 +32,5 @@ engine.calculateUt1(['Sun'], { jdUt1: 1, deltaTSeconds: 1, uncertaintySeconds: 1
 engine.calculateStarUt1(star, time);
 // @ts-expect-error Earth is not a lunar point.
 engine.calculateLunarPointsUt1(['Earth'], time);
+// @ts-expect-error Missing radial velocity behavior must be explicit.
+catalog.calculateUt1(engine, 'Example', 'guess', false, time);

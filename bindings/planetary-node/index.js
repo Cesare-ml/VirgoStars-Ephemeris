@@ -58,6 +58,40 @@ function native() {
   return addon;
 }
 
+class StarCatalog {
+  #catalog;
+  constructor(records) {
+    if (!Array.isArray(records)) throw new PlanetaryError('INVALID_CATALOG', 'Records must be an array.');
+    try { this.#catalog = new (native().NativeStarCatalog)(records); } catch (error) {
+      if (error instanceof PlanetaryError) throw error;
+      throw new PlanetaryError('INVALID_CATALOG', 'Cannot construct star catalog.', null, error);
+    }
+  }
+  get length() { return this.#catalog.length; }
+  candidates(name) {
+    if (typeof name !== 'string') throw new PlanetaryError('INVALID_ARGUMENT', 'A name is required.');
+    return this.#catalog.candidates(name);
+  }
+  lookup(name) {
+    const candidates = this.candidates(name);
+    if (candidates.length === 0) throw new PlanetaryError('STAR_NOT_FOUND', 'Star name not found.');
+    if (candidates.length > 1) throw new PlanetaryError('STAR_AMBIGUOUS', 'Star name has multiple matches.');
+    return candidates[0];
+  }
+  calculateUt1(engine, name, missingVelocity, solarDeflection, time) {
+    if (!(engine instanceof PlanetaryEngine) || !['reject', 'assumeZero'].includes(missingVelocity)) {
+      throw new PlanetaryError('INVALID_ARGUMENT', 'An engine and explicit radial-velocity policy are required.');
+    }
+    const record = this.lookup(name);
+    if (!record.astrometry) throw new PlanetaryError('MISSING_ASTROMETRY', 'Star astrometry is unavailable.');
+    const assumed = record.astrometry.radialVelocityKmPerSecond == null;
+    if (assumed && missingVelocity === 'reject') throw new PlanetaryError('MISSING_RADIAL_VELOCITY', 'Radial velocity is unavailable.');
+    const astrometry = { ...record.astrometry, radialVelocityKmPerSecond: assumed ? 0 : record.astrometry.radialVelocityKmPerSecond };
+    return { name: record.name, identifier: record.identifier, provenance: record.provenance,
+      radialVelocityAssumedZero: assumed, position: engine.calculateStarUt1(astrometry, solarDeflection, time) };
+  }
+}
+
 class PlanetaryEngine {
   #engine;
   #closed = false;
@@ -132,4 +166,4 @@ class PlanetaryEngine {
     return outcome.result;
   }
 }
-module.exports = { PLANETS, LUNAR_POINTS, PlanetaryEngine, PlanetaryError };
+module.exports = { PLANETS, LUNAR_POINTS, PlanetaryEngine, PlanetaryError, StarCatalog };

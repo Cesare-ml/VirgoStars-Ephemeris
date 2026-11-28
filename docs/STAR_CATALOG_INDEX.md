@@ -2,8 +2,10 @@
 
 `virgostars_planetary::star_catalog` indexes caller-supplied records. It is a
 building block for a future catalog, not a bundled star list, data license,
-identity certification, or guarantee of catalog coverage. Node and Python do
-not yet expose this module.
+identity certification, or guarantee of catalog coverage. Node and Python
+adapters expose the same index over explicit caller-supplied records. These
+APIs are source changes after the published 1.1.0 packages; they are not
+available in that release.
 
 Create a `StarCatalog` from `StarRecord` values. Each has a name, stable
 identifier, aliases, provenance label and optional `StarAstrometry`. Lookups
@@ -25,6 +27,18 @@ apparent geocentric true ecliptic-of-date result, with optional solar
 deflection and its existing model, range and correction limits documented in
 `PLANETARY_EXTENDED_V1.md`. Source provenance and scientific suitability remain
 the caller's responsibility.
+
+## Node and Python
+
+`StarCatalog` accepts records containing name, identifier, aliases,
+provenance and optional astrometry. `lookup` rejects ambiguity and
+`candidates` returns every matching record. The caller can calculate with
+`calculateUt1` in Node or `calculate_ut1` in Python, passing a planetary
+engine, an explicit solar-deflection choice, UT1 and ΔT. Missing radial
+velocity must be rejected (`reject`) or explicitly assumed zero (`assumeZero`
+in Node, `assume_zero` in Python); the result indicates any assumption. Both
+adapters call the Rust index and existing Rust stellar calculation. They do not
+provide a default catalog or perform a network request.
 
 ## Local integration check
 
