@@ -1,8 +1,9 @@
 'use strict';
 // SPDX-License-Identifier: CPAL-1.0. Powered by VirgoStars; see LICENSE.
 // Modification (2026-11-28): narrowly scoped Node planetary v1 API.
+// Modification (2026-11-28): select a bundled platform addon when available.
 const path = require('node:path');
-const { statSync } = require('node:fs');
+const { existsSync, statSync } = require('node:fs');
 
 const PLANETS = Object.freeze(['Sun', 'Moon', 'Mercury', 'Venus', 'MarsBarycenter',
   'JupiterBarycenter', 'SaturnBarycenter', 'UranusBarycenter', 'NeptuneBarycenter', 'PlutoBarycenter']);
@@ -18,11 +19,22 @@ class PlanetaryError extends Error {
 let addon;
 function native() {
   if (addon) return addon;
-  const file = path.join(__dirname, 'native', 'virgostars_planetary.node');
+  const bundled = path.join(__dirname, 'native', `${process.platform}-${process.arch}`, 'virgostars_planetary.node');
+  let file = bundled;
+  try { statSync(file); } catch (error) {
+    if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') {
+      throw new PlanetaryError('NATIVE_LOAD', 'Cannot inspect native addon.', null, error);
+    }
+    // Source checkouts built locally retain the original flat location.
+    file = path.join(__dirname, 'native', 'virgostars_planetary.node');
+  }
   try { statSync(file); } catch (error) {
     const missing = error.code === 'ENOENT' || error.code === 'ENOTDIR';
+    const hint = existsSync(path.join(__dirname, 'native', 'sha256.json'))
+      ? `No bundled addon for ${process.platform}-${process.arch}.`
+      : 'Native addon missing; run npm run build.';
     throw new PlanetaryError(missing ? 'NATIVE_MISSING' : 'NATIVE_LOAD',
-      missing ? 'Native addon missing; run npm run build.' : 'Cannot inspect native addon.', null, error);
+      missing ? hint : 'Cannot inspect native addon.', null, error);
   }
   try { addon = require(file); } catch (error) {
     throw new PlanetaryError('NATIVE_LOAD', 'Cannot load native addon.', null, error);

@@ -1,0 +1,31 @@
+# VirgoStars Planetary for Node.js
+
+Versioned Node.js and TypeScript planetary API backed by the VirgoStars Rust
+core. Requires Node.js 20 or later and a separately supplied classic DE441 file.
+The package includes prebuilt native addons for Windows x64, Linux x64 (glibc),
+macOS Intel and macOS Apple Silicon; no installer downloads are performed.
+Linux binaries are built on Ubuntu 22.04; other distributions and architectures
+need separate validation. There is no ephemeris-file download or fallback.
+
+```js
+const { PlanetaryEngine, PLANETS } = require('virgostars-planetary-node');
+const engine = new PlanetaryEngine('/path/to/de441.eph');
+try {
+  const result = engine.calculateUt1(PLANETS, {
+    jdUt1: 2451545.0, deltaTSeconds: 64, uncertaintySeconds: 2,
+    source: 'example estimate'
+  });
+  console.log(result.positions[0].eclipticLongitudeDeg);
+} finally { engine.close(); }
+```
+
+UT1 and ΔT are caller-supplied. Outputs are apparent geocentric mixed ecliptic
+and corresponding equatorial coordinates in degrees and AU; Mars through Pluto
+are system barycenters. Compatibility rates per TDB day are not derivatives
+of the returned positions. The Rust and Node contract and its scientific
+limitations are described in the [Node v1 documentation](https://github.com/Cesare-ml/VirgoStars-Ephemeris/blob/main/docs/PLANETARY_NODE_V1.md).
+
+Source: [VirgoStars-Ephemeris](https://github.com/Cesare-ml/VirgoStars-Ephemeris).
+Original source is licensed under CPAL-1.0, including the applicable
+“Powered by VirgoStars” attribution. See LICENSE, NOTICE and the bundled
+third-party dependency notices. External DE441 data have separate terms.

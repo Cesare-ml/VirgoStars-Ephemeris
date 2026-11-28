@@ -14,6 +14,7 @@
 # [NOTE: The text of this Exhibit A may differ slightly from the text of the notices in the Source Code files of the Original Code. You should use the text of this Exhibit A rather than the text found in the Original Code Source Code for Your Modifications.]
 # SPDX-License-Identifier: CPAL-1.0
 # Modification (2026-11-28): test the planetary Node adapter on three platforms.
+# Modification (2026-11-28): build non-published npm and Python candidate artifacts.
 
 name: CI
 
@@ -86,6 +87,55 @@ jobs:
         run: npm test
       - name: Check TypeScript consumer
         run: npm run test:types
+
+  package-candidates:
+    name: Package candidates (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, label: win32-x64}
+          - {os: ubuntu-22.04, label: linux-x64}
+          - {os: macos-15-intel, label: darwin-x64}
+          - {os: macos-15, label: darwin-arm64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Node native addon
+        working-directory: bindings/planetary-node
+        run: npm run build
+      - name: Test Node native addon
+        working-directory: bindings/planetary-node
+        run: npm test
+      - name: Build Python wheel
+        run: |
+          python -m pip install maturin==1.9.6
+          python -m maturin build --release --locked --out bindings/planetary-python/dist
+      - name: Verify dependency license notices
+        run: |
+          cargo fetch --locked --manifest-path bindings/planetary-node/Cargo.toml
+          cargo fetch --locked --manifest-path bindings/planetary-python/Cargo.toml
+          python scripts/collect_rust_dependency_notices.py --check
+      - name: Install and test Python wheel
+        shell: bash
+        run: |
+          python -m pip install --no-index --no-deps bindings/planetary-python/dist/*.whl
+          python -m unittest discover -s bindings/planetary-python/tests -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planetary-package-candidate-${{ matrix.label }}
+          path: |
+            bindings/planetary-node/native/virgostars_planetary.node
+            bindings/planetary-python/dist/*.whl
+          if-no-files-found: error
 
   rust:
     name: Rust core checks (when available)

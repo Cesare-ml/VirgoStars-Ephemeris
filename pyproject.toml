@@ -1,0 +1,21 @@
+[build-system]
+requires = ["maturin==1.9.6"]
+build-backend = "maturin"
+
+[project]
+name = "virgostars-planetary"
+version = "1.0.0"
+description = "Planetary ephemeris API backed by the VirgoStars Rust core"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+readme = "docs/PLANETARY_PYTHON_V1.md"
+
+[project.urls]
+Repository = "https://github.com/Cesare-ml/VirgoStars-Ephemeris"
+
+[tool.maturin]
+manifest-path = "bindings/planetary-python/Cargo.toml"
+python-source = "bindings/planetary-python/python"
+module-name = "virgostars_planetary._native"
+bindings = "pyo3"
+include = [{ path = "NOTICE", format = ["sdist", "wheel"] }, { path = "docs/LICENSING_AND_CREDITS.md", format = "sdist" }]
