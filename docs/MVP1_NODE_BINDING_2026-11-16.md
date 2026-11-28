@@ -39,7 +39,13 @@ dlon°/day, dlat°/day, ddist AU/day]` (speeds are zero without `SEFLG_SPEED`),
 how the epoch was obtained, `notes` lists the corrections applied and any
 assumption. Errors are `Error`s with a stable `code`: `E_RANGE`,
 `E_UNSUPPORTED_FLAG`, `E_UNSUPPORTED_BODY`, `E_EPHEMERIS_FILE`, `E_CALC`,
-`E_CATALOG_FILE`, `E_STAR_QUALITY`, `E_STAR_NOT_LOADED`, `E_NATIVE_MISSING`.
+`E_CATALOG_FILE`, `E_STAR_QUALITY`, `E_STAR_NOT_LOADED`, `E_NATIVE_MISSING`,
+and `E_NATIVE_LOAD`. As of the 2026-11-28 diagnostic update, `E_NATIVE_MISSING`
+means the addon could not be resolved; `E_NATIVE_LOAD` reports an addon that
+cannot be loaded (for example, an incompatible or damaged binary). Existing
+experimental callers that previously treated every native load failure as
+`E_NATIVE_MISSING` should also handle `E_NATIVE_LOAD`. Neither error causes a
+fallback to a different engine.
 
 Supported flags: `SEFLG_JPLEPH` (1), `SEFLG_HELCTR` (8), `SEFLG_SPEED` (256),
 `SEFLG_NOGDEFL` (512), `SEFLG_EQUATORIAL` (2048). Anything else (including
