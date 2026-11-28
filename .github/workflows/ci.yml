@@ -115,6 +115,7 @@ jobs:
           python -m unittest discover -s scripts/tests -p 'test_prepare_iau_hip2_catalog.py' -v
           python -m unittest discover -s scripts/tests -p 'test_audit_iau_unavailable.py' -v
           python -m unittest discover -s scripts/tests -p 'test_audit_simbad_gaia_followup.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_audit_gaia_dr2_followup.py' -v
       - name: Build Node native addon
         working-directory: bindings/planetary-node
         run: npm run build
