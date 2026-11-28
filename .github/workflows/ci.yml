@@ -13,6 +13,7 @@
 #
 # [NOTE: The text of this Exhibit A may differ slightly from the text of the notices in the Source Code files of the Original Code. You should use the text of this Exhibit A rather than the text found in the Original Code Source Code for Your Modifications.]
 # SPDX-License-Identifier: CPAL-1.0
+# Modification (2026-11-28): test the planetary Node adapter on three platforms.
 
 name: CI
 
@@ -59,6 +60,32 @@ jobs:
         run: npm run build
       - name: Run Node binding tests
         run: npm test
+
+  planetary-node:
+    name: Planetary Node adapter (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: bindings/planetary-node
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install locked TypeScript compiler
+        run: npm ci --ignore-scripts
+      - name: Build Node adapter
+        run: npm run build
+      - name: Test adapter with fictional local data
+        run: npm test
+      - name: Check TypeScript consumer
+        run: npm run test:types
 
   rust:
     name: Rust core checks (when available)
