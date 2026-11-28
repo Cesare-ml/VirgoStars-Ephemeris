@@ -5,19 +5,32 @@
 // Modification (2026-11-18): expose opt-in analytic deflection diagnostic.
 // Modification (2026-11-18): expose explicit historical Delta T scenarios.
 // Modification (2026-11-18): expose opt-in long-term house-angle provider.
+// Modification (2026-11-28): distinguish absent native addon from load failure.
 
 const path = require('node:path');
+const { statSync } = require('node:fs');
 const { prepareStarCatalog, auditStarCatalogCoverage, validateLookupWarnings, validateExplicitAstrometry, validateMagnitudeInfo } = require('./star-catalog.js');
 const { createHouseDiagnosticSession } = require('./house-diagnostics.js');
 
 let native;
 function loadNative() {
   if (!native) {
+    const addonPath = path.join(__dirname, 'native', 'virgostars_ephemeris.node');
     try {
-      native = require(path.join(__dirname, 'native', 'virgostars_ephemeris.node'));
+      statSync(addonPath);
     } catch (error) {
-      const wrapped = new Error(`E_NATIVE_MISSING: build the addon first (npm run build): ${error.message}`);
-      wrapped.code = 'E_NATIVE_MISSING';
+      const missing = error.code === 'ENOENT' || error.code === 'ENOTDIR';
+      const code = missing ? 'E_NATIVE_MISSING' : 'E_NATIVE_LOAD';
+      const hint = missing ? 'build the addon first (npm run build)' : 'could not locate the native addon';
+      const wrapped = new Error(`${code}: ${hint}: ${error.message}`, { cause: error });
+      wrapped.code = code;
+      throw wrapped;
+    }
+    try {
+      native = require(addonPath);
+    } catch (error) {
+      const wrapped = new Error(`E_NATIVE_LOAD: could not load the native addon: ${error.message}`, { cause: error });
+      wrapped.code = 'E_NATIVE_LOAD';
       throw wrapped;
     }
   }

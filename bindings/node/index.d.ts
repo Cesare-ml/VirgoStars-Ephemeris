@@ -1,6 +1,7 @@
 // Types for the experimental VirgoStars-Ephemeris Node binding.
 // Modification (2026-11-18): declare opt-in analytic deflection diagnostic.
 // Modification (2026-11-18): declare opt-in historical Delta T scenarios.
+// Modification (2026-11-28): document native loader error codes.
 
 export interface CalcResult {
   /** [lon deg, lat deg, dist AU, dlon deg/day, dlat deg/day, ddist AU/day]; speeds are 0 unless SEFLG_SPEED. */
@@ -442,4 +443,5 @@ export function createSwissShapedFacade(
     legacyEphePath?: string | null;
   },
 ): Readonly<Record<string, unknown>>;
+/** Throws E_NATIVE_MISSING for an absent addon or E_NATIVE_LOAD for a load failure. */
 export function loadNative(): unknown;
