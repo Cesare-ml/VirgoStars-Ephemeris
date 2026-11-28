@@ -112,8 +112,9 @@ Do not assume `cargo`, Clippy, network access, or external binaries are installe
 - The applicable VirgoStars attribution includes **“Powered by VirgoStars”** and **https://www.virgostars.it/**. In graphical consumers, follow the actual CPAL §14 and Exhibit B prominence/launch-or-session requirements; an About/Credits link alone is not guaranteed sufficient. Review CPAL §15 for applicable network deployments.
 - No charge for access to the official source code and no royalties claimed by the project, but commercial reuse remains subject to the actual license terms.
 - Treat all external code, datasets, graphics and binaries as **separately licensed**. Do not copy/translate Swiss Ephemeris or Astrodienst code, vendor NAIF SPICE Toolkit code, or redistribute JPL ephemeris kernels/`.eph`/`.bsp`/`.se1` files without a documented rights/provenance review. Public availability is not blanket permission to relicense under CPAL.
+- Project-generated data may be included when the owner authorizes its distribution. Record how it was generated, its inputs and scientific limitations; do not require a separate permission document for wholly original data. When data depends on external material, record the applicable source and terms, and use the owner's existing authorization where it covers that material instead of requesting approval again.
 - Cite scientific publications and algorithm specifications; include third-party notices and compatible licenses for any permitted dependency.
-- Do not alter license texts, Exhibit B attribution, NOTICE or license strategy incidentally to a code task. Escalate uncertain provenance or legal compatibility before adding material.
+- Do not alter license texts, Exhibit B attribution, NOTICE or license strategy incidentally to a code task. Investigate material provenance or compatibility conflicts before redistribution; request clarification only when existing evidence and the owner's authorization do not resolve them.
 
 ## 9. Review checklist for every agent task
 
