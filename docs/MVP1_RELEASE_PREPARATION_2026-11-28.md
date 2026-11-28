@@ -49,6 +49,13 @@ the stable planetary contract or establish their independent accuracy.
   and comparison of all ten historical-planet results against the core MVP.
   Both were run against the local candidate through the temporary override.
   This is not a published or permanently pinned integration.
+- A separate native Desktop multipack test, using the pinned catalog, its
+  1000–2200 base and the verified 800–999 slice, passed against the local
+  candidate. All ten bodies at years 900, 1000 and 2000 matched the respective
+  single-file provider for sampled positions, longitude rates and ΔT sensitivity
+  samples. A wrong catalog pin and epochs outside the installed 800–2200 years
+  were rejected. This is same-source provider parity, not independent accuracy
+  or a download/UI/end-to-end test.
 - Reassessed the saved, SHA-256-bound Swiss reports: 5,480 positions, 608
   non-lunar-longitude angular components, 320 radial cases, 194 lunar
   longitude speeds and 96 stations passed their respective chosen thresholds.
@@ -63,9 +70,9 @@ the stable planetary contract or establish their independent accuracy.
 2. Review the reconciled stellar changes from Desktop's current pin, and
    select a versioned Ephemeris commit for Desktop after acceptance. The path
    override used locally does not change Desktop's committed dependency.
-3. Verify the Desktop IPC/UI flow and its multipack provider with the candidate,
-   including coverage boundaries and explicit time source. The local native
-   single-file checks are not a complete end-to-end or multipack verification.
+3. Verify the Desktop IPC/UI flow and broader multipack transitions with the
+   candidate, including coverage boundaries and explicit time source. The local
+   native tests do not verify the download, packaging or complete UI path.
 4. Complete API/compatibility review, cross-platform and CI checks, package
    preparation and scientific evidence review before marking the engine
    stable. No package or application was published by this checkpoint.
