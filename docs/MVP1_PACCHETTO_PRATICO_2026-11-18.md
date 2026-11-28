@@ -6,6 +6,13 @@
 
 `mvp_planets::planets_ut1` calcola uno o più corpi, oppure `MVP_PLANETS` per Sole, Luna e pianeti. Riusa il percorso lungo già verificato a campione e restituisce la stessa epoca e fonte per tutto l'insieme. Il file DE441, UT1, ΔT e la sua incertezza sono espliciti; non è una conversione dell'ora civile. Le velocità sono i candidati di compatibilità Swiss, non derivate esatte delle posizioni. Marte–Plutone indicano baricentri di sistema.
 
+Entrambe le varianti planetarie, con file singolo o provider, accettano UT1
+negli anni astronomici gregoriani prolettici da **−12999 a 3999 inclusi**.
+Un'epoca UT1 fuori da questi anni restituisce `PlanetaryError::OutOfRange`
+prima di interrogare il provider; la disponibilità effettiva dipende anche dai
+dati e dai margini necessari al calcolo. Il limite è sul tempo UT1 ricevuto,
+non su un'eventuale data civile locale, e non è una garanzia di accuratezza.
+
 ```rust,no_run
 use virgostars_ephemeris_core::de441::De441;
 use virgostars_ephemeris_core::mvp_planets::{planets_ut1, PlanetaryTime, MVP_PLANETS};

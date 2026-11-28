@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CPAL-1.0. Powered by VirgoStars; see LICENSE.
 // Modification (2026-11-18): check historical and modern equatorial outputs.
+// Modification (2026-11-28): check the MVP contract with a modern DE441 slice.
 use virgostars_ephemeris_core::apparent_ecliptic_of_date::{
     geocentric_apparent_six_fields_many_with_options, ApparentFrame, ApparentOptions,
 };
@@ -10,6 +11,45 @@ use virgostars_ephemeris_core::historical_rate_candidate::historical_three_rate_
 use virgostars_ephemeris_core::mvp_planets::{
     planets_ut1, PlanetaryError, PlanetaryTime, MVP_PLANETS,
 };
+
+#[test]
+#[ignore = "requires DE441_PATH covering J2000; historical endpoints need the full kernel"]
+fn modern_slice_planetary_set_and_range_guards() {
+    let path = std::env::var_os("DE441_PATH").expect("DE441_PATH required");
+    let mut eph = De441::open(path).expect("classic DE441 required");
+    let time = PlanetaryTime {
+        jd_ut1: 2_451_545.0,
+        delta_t_seconds: 64.0,
+        uncertainty_seconds: 2.0,
+        source: "synthetic test",
+    };
+    let result = planets_ut1(&mut eph, &MVP_PLANETS, time).unwrap();
+    assert_eq!(result.epoch.jd_ut1, time.jd_ut1);
+    assert_eq!(result.delta_t_source, time.source);
+    assert_eq!(result.positions.len(), MVP_PLANETS.len());
+    for (result, body) in result.positions.iter().zip(MVP_PLANETS) {
+        assert_eq!(result.body, body);
+        assert!(result.rates.base.longitude_deg.is_finite());
+        assert!(result.rates.longitude_deg_per_tdb_day.is_finite());
+    }
+    for year in [-13000, 4000] {
+        let jd_ut1 = julday_f64(
+            DecimalHourDateTime {
+                year,
+                month: 1,
+                day: 1,
+                decimal_hour: 0.0,
+                scale: TimeScale::Ut1,
+            },
+            Calendar::ProlepticGregorian,
+        )
+        .unwrap();
+        assert!(matches!(
+            planets_ut1(&mut eph, &[Body::Sun], PlanetaryTime { jd_ut1, ..time }),
+            Err(PlanetaryError::OutOfRange)
+        ));
+    }
+}
 
 #[test]
 #[ignore = "requires DE441_PATH with a local classic DE441 file"]
