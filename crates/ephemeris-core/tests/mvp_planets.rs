@@ -13,6 +13,50 @@ use virgostars_ephemeris_core::mvp_planets::{
 };
 
 #[test]
+#[ignore = "requires the full classic DE441 spanning both historical endpoints"]
+fn full_kernel_covers_both_exact_mvp_ut1_boundaries() {
+    let mut eph = De441::open(std::env::var_os("DE441_PATH").expect("DE441_PATH required"))
+        .expect("classic DE441 required");
+    let start_of = |year| {
+        julday_f64(
+            DecimalHourDateTime {
+                year,
+                month: 1,
+                day: 1,
+                decimal_hour: 0.0,
+                scale: TimeScale::Ut1,
+            },
+            Calendar::ProlepticGregorian,
+        )
+        .unwrap()
+    };
+    let start = start_of(-12999);
+    let end = start_of(4000);
+    let time = |jd_ut1| PlanetaryTime {
+        jd_ut1,
+        delta_t_seconds: 0.0,
+        uncertainty_seconds: 0.0,
+        source: "fictional boundary test",
+    };
+    for jd_ut1 in [start, end.next_down()] {
+        let set = planets_ut1(&mut eph, &MVP_PLANETS, time(jd_ut1)).unwrap();
+        assert_eq!(set.epoch.jd_ut1, jd_ut1);
+        assert_eq!(set.positions.len(), MVP_PLANETS.len());
+        assert!(set
+            .positions
+            .iter()
+            .all(|p| p.rates.base.longitude_deg.is_finite()
+                && p.rates.longitude_deg_per_tdb_day.is_finite()));
+    }
+    for jd_ut1 in [start.next_down(), end] {
+        assert!(matches!(
+            planets_ut1(&mut eph, &MVP_PLANETS, time(jd_ut1)),
+            Err(PlanetaryError::OutOfRange)
+        ));
+    }
+}
+
+#[test]
 #[ignore = "requires DE441_PATH covering J2000; historical endpoints need the full kernel"]
 fn modern_slice_planetary_set_and_range_guards() {
     let path = std::env::var_os("DE441_PATH").expect("DE441_PATH required");

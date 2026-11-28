@@ -68,9 +68,53 @@ the stable planetary contract or establish their independent accuracy.
 
 ## Open release gates
 
-1. Run the full real-DE441 tests at both historical extremes and the relevant
-   independent-reference/Swiss acceptance replays on the exact release commit.
-   The staged Desktop base cannot exercise those epochs.
+### Follow-up: full kernel and fresh sampled comparisons
+
+The owner's classic DE441 file is 2,788,676,624 bytes and its SHA-256 is
+`476096486def4e41bfceb29aa27f50784da0bce318902bcf7b88caad058cd4da`,
+matching the JPL-byte-identity checkpoint. Windows tests used candidate source
+`a7deb8c` plus the subsequently added endpoint test; no astronomy code was
+changed after that commit. The file was read only and was not bundled.
+
+- `cargo test --locked --offline --test mvp_planets --test light_time_horizons
+  --test de441 -- --ignored`: five passed, including independent previously
+  captured Horizons light-time vectors and both endpoint-year MVP cases.
+  `cargo test --locked --offline --test apparent_ecliptic_of_date -- --ignored`:
+  four passed, including the versioned lunar regression.
+- `full_kernel_covers_both_exact_mvp_ut1_boundaries` passed for all ten bodies
+  at the first representable UT1 instant in year −12999 and immediately before
+  year 4000, with fictional ΔT=0. Adjacent out-of-range instants fail closed.
+  This is a coverage/wiring check, not evidence of historical UT1 accuracy.
+- Node binding `npm test` with DE441 and local Swiss 2.09.03: 180 passed,
+  23 skipped. Desktop's real-kernel historical chart and native command tests
+  passed for years −12999, 2000 and 3999 with the candidate path override.
+- Recomputed, rather than merely reassessed, the two Swiss fixed-ICRS grids,
+  corresponding ecliptic decompositions, lunar-speed, angular-speed, radial
+  speed and station matrices with the current addon and core. The position
+  assessment passed 5,480 cases at the selected 1″ threshold (maximum
+  0.002231148″); lunar longitude passed 194 at 0.3″/TDB-day (maximum
+  0.270162″/day); other angular components passed 608 checks at 0.1″/day
+  (maximum 0.024042″/day); radial rates passed 320 at 0.0000005 AU/day
+  (maximum 0.000000231740 AU/day); 96 stations passed 15 s TDB (maximum
+  11.536 s). All are geocentric apparent samples; the ecliptic uses the mixed
+  direct-obliquity convention. Swiss and the candidate share DE441, and Swiss
+  was evaluated at approximate TT. These results are neither continuous
+  guarantees nor independent estimates of historical physical uncertainty.
+- Reproducibility: new local ecliptic source reports SHA-256
+  `012f5b4eb8b7b737d3a66f19b2a17f5387de23b23fbffdf7d535b24ce016dfee` and
+  `02499b422080749d3ff1e88ecc3ca3db1503667482cd0195de4168b622b54bcd`;
+  angular `3e72923716c355d2a4f0e2f5f046ca7db2e7fa118584045e6751b1609a2d3ae0`;
+  radial `7dfc232ce4874124c7fcc68aa4cca83ecf483d0167a93f38ae06651943a973fe`;
+  stations `9b43977859b83c4d1e76abc90490a61291907437a5fed010530ef499a3f9b870`
+  and `1c9ada55e948987432acafabcb271cecfd8014d6f6f8f16a6dc2d3ce236c2101`;
+  lunar `40de9642355c112142230ee63f7b469fc7080c537303e12af26b86324fda00d1`.
+  Reports remain local. The assessment tools and their required arguments are
+  recorded in the linked planetary, lunar, speed and station checkpoints.
+
+### Remaining gates
+
+1. Review the sampled scientific evidence and pin the final source revision;
+   the full-kernel tests above do not validate every instant or physical ΔT.
 2. Review the reconciled stellar changes from Desktop's current pin, and
    select a versioned Ephemeris commit for Desktop after acceptance. The path
    override used locally does not change Desktop's committed dependency.
