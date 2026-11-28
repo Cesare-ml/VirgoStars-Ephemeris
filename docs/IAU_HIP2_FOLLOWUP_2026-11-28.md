@@ -33,6 +33,24 @@ descriptive, not an established accuracy threshold. Missing or two-parameter
 Gaia matches and correlated Hipparcos reductions do not justify publishing
 new positions for the 122 names.
 
+An additional local [SIMBAD](https://simbad.cds.unistra.fr/) identifier search
+found a Gaia DR3 identifier for 46 of the 78 direct-crossmatch misses. The
+corresponding 46 Gaia source rows exist. Compared at J2016.0 under the same
+zero-velocity convention, 18 fall at or below 0.1″ and 28 above, including
+two above 1″. Thirty-six have a RUWE value and all 36 have RUWE ≥ 1.4; ten
+have no RUWE or Gaia proper motion. Thirteen have a Gaia radial velocity;
+using those values in a local sensitivity test did not change the 18/28
+split. SIMBAD associations are not independent proof of component identity,
+and these direct Gaia rows are **not** entries in Gaia's HIP best-neighbour
+crossmatch. Their crossmatch flags and neighbour counts are unknown, not zero.
+Thirty-two of the 121 remain without either association; the 122nd has no HIP2
+record. These quality and identity limits prevent promoting the 46 entries.
+
+For the 122 name-only entries, SIMBAD's default position reference is the
+2007 Hipparcos new reduction for 59, Gaia EDR3 for 58, Gaia DR2 for three,
+and another cited source for two. A SIMBAD result that repeats HIP2 or Gaia
+must not be counted as an independent astrometric measurement.
+
 For Sirius (HIP 32349), I/311 has solution type zero: the new reduction did
 not provide a new astrometric solution. The [new-reduction documentation](https://cdsarc.u-strasbg.fr/ftp/cats/I/311/intro.pdf)
 defines this code. The [ESA original Hipparcos record](https://hipparcos-tools.cosmos.esa.int/cgi-bin/HIPcatalogueSearch.pl?hipId=32349)
@@ -74,6 +92,10 @@ The hash of the local 121-candidate Gaia CSV is
 the local comparison details have SHA-256
 `a7d78229c301cb47bc57c3d0b9b069db0ea80ff52763098735fb6d3a63348419`.
 The 280-star source hashes are recorded in the earlier validation report.
+`scripts/audit_simbad_gaia_followup.py` checks the hashes of the local SIMBAD
+identifier/bibliography responses, direct Gaia rows and comparison outputs,
+then augments the local report. It explicitly records unknown Gaia crossmatch
+flags and never copies Gaia coordinates or velocities to release packages.
 
 Completing scientific validation would require appropriately licensed,
 independent references and an explicit treatment of epoch, uncertainties,
