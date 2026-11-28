@@ -17,6 +17,7 @@ Provide verifiable astronomical quantities to [Astrological Functions](https://g
 
 - [Planetary v1 Rust contract and compatibility boundary](docs/PLANETARY_V1_CONTRACT.md)
 - [Planetary v1 Node.js and TypeScript interface](docs/PLANETARY_NODE_V1.md)
+- [Planetary v1 Python interface](docs/PLANETARY_PYTHON_V1.md)
 - [Planetary Node v1.0.0 release notes](docs/PLANETARY_NODE_V1_RELEASE_NOTES.md)
 - [Planetary v1.0.0 release notes](docs/PLANETARY_V1_RELEASE_NOTES.md)
 - [MVP 1: pacchetto pratico e API planetaria](docs/MVP1_PACCHETTO_PRATICO_2026-11-18.md)

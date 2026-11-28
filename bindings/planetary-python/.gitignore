@@ -1,0 +1,8 @@
+/.venv/
+/.wheel-test/
+/.sdist-test/
+/.python310-test/
+/target/
+/dist/
+__pycache__/
+*.pyc

@@ -79,6 +79,15 @@ contracts. Consumers should handle unknown codes for forward compatibility.
 Compatible changes preserve these meanings and the public field units; a
 breaking change needs a new major version or explicitly separate interface.
 
+An npm distribution, when published, is named `virgostars-planetary-node` and
+is installed with `npm install virgostars-planetary-node`. It contains
+prebuilt platform-specific addons, original source, license and third-party
+notices; it performs no runtime or install-time ephemeris download. The initial
+release assembly requires Windows x64, Linux x64, macOS x64 and macOS arm64
+builds. Unsupported platforms fail explicitly instead of downloading a binary.
+GitHub source releases and npm publication are separate events; this document
+alone does not assert that the package has been published on npm.
+
 The automated test suite uses a fictional generated kernel and compares each
 mapped result field with a separate Rust v1 consumer. With `DE441_PATH` set,
 it also tests the real file at ancient, modern and future samples, checks exact
