@@ -82,7 +82,10 @@ The intermediate identity TSV does **not** preserve individual source-manifest
 warnings, magnitude, component decisions or per-entry quality evidence. The
 JSON converter therefore verifies every name, identifier, alias and radial
 velocity against the original manifest, and includes each record's warning
-count in its provenance. Consult the original manifest for warning details and
+count in its provenance. If the supplied manifest contains local Gaia
+diagnostics, the converter also preserves their warning count and whether the
+entry was compared; see `GAIA_DR3_STRICT_CATALOG_DIAGNOSTIC_2026-11-28.md`.
+Consult the original manifest for warning details and
 before relying on a particular identification or position. The strict filter
 evaluates HIP2 numeric fields and does not resolve identity or component
 warnings.
