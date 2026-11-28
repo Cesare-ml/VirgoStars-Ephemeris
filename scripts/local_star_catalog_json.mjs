@@ -36,7 +36,11 @@ const records = lines.map(line => {
   }
   sources.delete(sourceKey);
   if (source.lookupWarnings != null && !Array.isArray(source.lookupWarnings)) throw new Error('Invalid source warnings');
+  if (source.externalDiagnosticWarnings != null && !Array.isArray(source.externalDiagnosticWarnings)) throw new Error('Invalid diagnostic warnings');
+  const gaiaStatus = source.gaiaComparisonStatus ?? 'not_run';
+  if (!['not_run', 'not_compared', 'within_threshold', 'above_threshold'].includes(gaiaStatus)) throw new Error('Invalid Gaia diagnostic status');
   const warnings = source.lookupWarnings?.length ?? 0;
+  const externalWarnings = source.externalDiagnosticWarnings?.length ?? 0;
   const parts = values.slice(3, 9);
   if (parts.some(Boolean) && !parts.every(Boolean)) throw new Error('Incomplete astrometry record');
   const astrometry = parts.every(Boolean) ? Object.fromEntries(keys.map((key, index) => {
@@ -46,7 +50,7 @@ const records = lines.map(line => {
     return [key, number];
   })) : null;
   return { name: values[0], identifier: values[1], aliases: values.slice(9),
-    provenance: `project identities and radial velocity; HIP2 I/311 astrometry; ${quality} policy; ${warnings} source-manifest warning(s); see manifest`, astrometry };
+    provenance: `project identities and radial velocity; HIP2 I/311 astrometry; ${quality} policy; ${warnings} source warning(s), ${externalWarnings} external diagnostic warning(s); Gaia: ${gaiaStatus}; see manifest`, astrometry };
 });
 if (sources.size !== 0) throw new Error('Astrometry data does not include every source record');
 writeFileSync(output, JSON.stringify(records, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
