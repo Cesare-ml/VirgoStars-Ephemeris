@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CPAL-1.0. Powered by VirgoStars; see LICENSE.
 // Modification (2026-11-18): expose long-term apparent equatorial directions.
+// Modification (2026-11-28): enforce the explicit planetary MVP UT1 range.
 //! One explicit UT1 instant to an ordered set of apparent planetary results.
 //!
 //! This packages the existing experimental long-range path; it does not infer
@@ -189,9 +190,14 @@ pub struct PlanetarySet {
 pub enum PlanetaryError {
     InvalidTargets,
     InvalidSource,
+    /// The UT1 instant is outside the planetary MVP's Gregorian year range.
+    OutOfRange,
     Time(ExplicitDeltaTError),
     Orientation(EquatorialError),
-    Calculation { body: Body, source: ApparentError },
+    Calculation {
+        body: Body,
+        source: ApparentError,
+    },
 }
 
 impl fmt::Display for PlanetaryError {
@@ -199,6 +205,10 @@ impl fmt::Display for PlanetaryError {
         match self {
             Self::InvalidTargets => write!(f, "select 1–10 distinct supported planets"),
             Self::InvalidSource => write!(f, "a Delta T source label (1..200 bytes) is required"),
+            Self::OutOfRange => write!(
+                f,
+                "UT1 date is outside astronomical years -12999 through 3999"
+            ),
             Self::Time(error) => write!(f, "explicit time: {error}"),
             Self::Orientation(error) => write!(f, "equatorial orientation: {error}"),
             Self::Calculation { body, source } => write!(f, "{body:?}: {source}"),
@@ -230,10 +240,21 @@ fn validate_targets(targets: &[Body]) -> Result<(), PlanetaryError> {
     Ok(())
 }
 
+fn validate_mvp_epoch(jd_ut1: f64) -> Result<(), PlanetaryError> {
+    let date = JulianDate::from_f64(jd_ut1, TimeScale::Ut1)
+        .and_then(|jd| jd.to_calendar(Calendar::ProlepticGregorian))
+        .map_err(|_| PlanetaryError::OutOfRange)?;
+    if !(-12999..=3999).contains(&date.year) {
+        return Err(PlanetaryError::OutOfRange);
+    }
+    Ok(())
+}
+
 /// Calculate one or more distinct supported bodies in the requested order.
 /// Fails with the body that could not be calculated; never returns a partial set.
 /// Input UT1 is neither UTC nor local time. DE441 coverage is controlled by the
-/// caller's file and the path remains experimental outside modern epochs.
+/// caller's file; UT1 is limited to Gregorian astronomical years -12999..=3999.
+/// The path remains experimental and its accuracy is validated only at samples.
 pub fn planets_ut1<R: Read + Seek>(
     ephemeris: &mut De441<R>,
     targets: &[Body],
@@ -250,6 +271,7 @@ pub fn planets_ut1<R: Read + Seek>(
         time.uncertainty_seconds,
     )
     .map_err(PlanetaryError::Time)?;
+    validate_mvp_epoch(epoch.jd_ut1)?;
     let mut positions = Vec::with_capacity(targets.len());
     for &body in targets {
         let rates = experimental_three_rate_candidate(ephemeris, body, epoch.jd_tdb)
@@ -302,6 +324,7 @@ pub fn planets_ut1_with_provider<P: ExperimentalLongTermStateProvider>(
         time.uncertainty_seconds,
     )
     .map_err(|e| PlanetaryProviderError::Request(PlanetaryError::Time(e)))?;
+    validate_mvp_epoch(epoch.jd_ut1).map_err(PlanetaryProviderError::Request)?;
     let mut positions = Vec::with_capacity(targets.len());
     for &body in targets {
         let rates = experimental_three_rate_with_provider(provider, body, epoch.jd_tdb)
@@ -369,6 +392,85 @@ mod tests {
         assert!(validate_targets(&[]).is_err());
         assert!(validate_targets(&[Body::Sun, Body::Sun]).is_err());
         assert!(validate_targets(&[Body::Earth]).is_err());
+    }
+
+    #[test]
+    fn mvp_epoch_checks_half_open_ut1_year_boundaries() {
+        let start_of = |year| {
+            julday_f64(
+                DecimalHourDateTime {
+                    year,
+                    month: 1,
+                    day: 1,
+                    decimal_hour: 0.0,
+                    scale: TimeScale::Ut1,
+                },
+                Calendar::ProlepticGregorian,
+            )
+            .unwrap()
+        };
+        let start = start_of(-12999);
+        let end = start_of(4000);
+        assert!(validate_mvp_epoch(start).is_ok());
+        assert!(validate_mvp_epoch(end.next_down()).is_ok());
+        assert!(matches!(
+            validate_mvp_epoch(start.next_down()),
+            Err(PlanetaryError::OutOfRange)
+        ));
+        assert!(matches!(
+            validate_mvp_epoch(end),
+            Err(PlanetaryError::OutOfRange)
+        ));
+    }
+
+    #[test]
+    fn provider_rejects_outside_epoch_before_reading_data() {
+        use crate::de441::{JulianDateTdb, StateVector, StateVectorWithAcceleration};
+        struct NoReads;
+        impl ExperimentalLongTermStateProvider for NoReads {
+            type Error = ();
+            fn state(&mut self, _: Body, _: JulianDateTdb) -> Result<StateVector, ()> {
+                panic!("out-of-range requests must not read a state")
+            }
+            fn state_with_acceleration(
+                &mut self,
+                _: Body,
+                _: JulianDateTdb,
+            ) -> Result<StateVectorWithAcceleration, ()> {
+                panic!("out-of-range requests must not read acceleration")
+            }
+            fn logical_coverage(
+                &mut self,
+                _: JulianDateTdb,
+            ) -> Result<(JulianDateTdb, JulianDateTdb), ()> {
+                panic!("out-of-range requests must not query coverage")
+            }
+        }
+        let end = julday_f64(
+            DecimalHourDateTime {
+                year: 4000,
+                month: 1,
+                day: 1,
+                decimal_hour: 0.0,
+                scale: TimeScale::Ut1,
+            },
+            Calendar::ProlepticGregorian,
+        )
+        .unwrap();
+        let result = planets_ut1_with_provider(
+            &mut NoReads,
+            &[Body::Sun],
+            PlanetaryTime {
+                jd_ut1: end,
+                delta_t_seconds: 0.0,
+                uncertainty_seconds: 0.0,
+                source: "synthetic",
+            },
+        );
+        assert!(matches!(
+            result,
+            Err(PlanetaryProviderError::Request(PlanetaryError::OutOfRange))
+        ));
     }
 
     #[test]
