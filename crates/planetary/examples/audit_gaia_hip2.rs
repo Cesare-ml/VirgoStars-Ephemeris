@@ -34,8 +34,11 @@ fn separation_arcsec(ra1: f64, dec1: f64, ra2: f64, dec2: f64) -> f64 {
 type DiagnosticMatches = BTreeMap<u32, (f64, bool, u32, Option<f64>)>;
 fn audit(input: &str, gaia: &str) -> Result<(usize, DiagnosticMatches), Box<dyn Error>> {
     let mut lines = input.lines();
-    if lines.next() != Some("quality\tstrict") {
-        return Err("expected strict HIP2 input".into());
+    if !matches!(
+        lines.next(),
+        Some("quality\tstrict" | "quality\ttraditional" | "quality\texperimental")
+    ) {
+        return Err("expected explicit strict, traditional or experimental HIP2 input".into());
     }
     let mut candidates = BTreeMap::new();
     for line in lines {
@@ -185,7 +188,8 @@ mod tests {
         assert!(matches[&1].1);
         assert!(audit(stars, &source.replace("1,123,", "2,123,")).is_err());
         assert!(audit(stars, &source.replace("1.0\n", "-1.0\n")).is_err());
-        assert!(audit(&stars.replace("strict", "experimental"), &source).is_err());
+        assert!(audit(&stars.replace("strict", "experimental"), &source).is_ok());
+        assert!(audit(&stars.replace("strict", "unrecognized"), &source).is_err());
         assert!(audit(stars, "wrong header\n").is_err());
     }
 }

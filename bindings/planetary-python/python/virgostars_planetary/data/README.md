@@ -46,6 +46,14 @@ ICRS and is neither independent proof of identity nor an acceptance test of
 apparent positions. See `docs/GAIA_DR3_STRICT_CATALOG_DIAGNOSTIC_2026-11-28.md`
 in the source repository for methodology and limitations.
 
+The six initial outliers were Nihal, Alterf, Zhang, Proxima Centauri,
+Sharjah and Barnard's Star. A local sensitivity check using Gaia radial
+velocities brought the Proxima Centauri and Barnard's Star comparisons below
+the diagnostic boundary; the other four remained above it. None is thereby certified. The follow-up also found
+that Gaia supplies matches for only 43 of the 121 name-only entries with a
+HIP2 record. The names remain name-only; see
+`docs/IAU_HIP2_FOLLOWUP_2026-11-28.md` for details and data limitations.
+
 The catalog is deterministic output of
 `scripts/prepare_iau_hip2_catalog.py` from the two hash-pinned source files.
 The expected JSON SHA-256 is
