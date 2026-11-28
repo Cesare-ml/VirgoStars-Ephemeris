@@ -26,3 +26,6 @@ pub use virgostars_ephemeris_core::planetary_v1::{
 
 /// Modern-epoch lunar points, Chiron and caller-supplied stellar astrometry.
 pub mod extended;
+
+/// Offline stellar identity index for explicitly supplied records.
+pub mod star_catalog;
