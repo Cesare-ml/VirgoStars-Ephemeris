@@ -56,6 +56,10 @@ the stable planetary contract or establish their independent accuracy.
   samples. A wrong catalog pin and epochs outside the installed 800–2200 years
   were rejected. This is same-source provider parity, not independent accuracy
   or a download/UI/end-to-end test.
+- The Desktop native historical-planet command passed a J2000 test with the
+  same base and local candidate: all ten bodies serialized with explicit
+  time/source metadata and sensitivity results; the calendar command returned
+  the requested UT1 epoch. This tests the native function, not WebView transport.
 - Reassessed the saved, SHA-256-bound Swiss reports: 5,480 positions, 608
   non-lunar-longitude angular components, 320 radial cases, 194 lunar
   longitude speeds and 96 stations passed their respective chosen thresholds.
@@ -70,7 +74,7 @@ the stable planetary contract or establish their independent accuracy.
 2. Review the reconciled stellar changes from Desktop's current pin, and
    select a versioned Ephemeris commit for Desktop after acceptance. The path
    override used locally does not change Desktop's committed dependency.
-3. Verify the Desktop IPC/UI flow and broader multipack transitions with the
+3. Verify the Desktop WebView IPC/UI flow and broader multipack transitions with the
    candidate, including coverage boundaries and explicit time source. The local
    native tests do not verify the download, packaging or complete UI path.
 4. Complete API/compatibility review, cross-platform and CI checks, package
