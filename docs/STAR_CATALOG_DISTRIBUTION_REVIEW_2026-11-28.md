@@ -45,6 +45,13 @@ validation. The associated lookup-coverage report marks 42 names and 48
 designations missing. A local-only integration check loaded all 1,062
 identities into the new Rust index and resolved HIP records from the separate
 HIP2 file; this tests indexing and parsing, not physical accuracy or rights.
+An additional local conversion using the strict HIP2 filter produced 1,062
+searchable identities and 721 entries with attached astrometry. With genuine
+HIP2 and classic DE441, Node and Python resolved Regulus (HIP 49669) and
+returned exactly matching six-field results at JD UT1 2451545.0 with ΔT 64 s,
+uncertainty 2 s, solar deflection enabled, and an explicitly assumed zero
+radial velocity. This tests cross-binding parity with the same Rust engine and
+kernel; it is not an independent astrometric reference.
 
 Using the historical IAU-CSN snapshot whose SHA-256 is
 `84fac0c90f1b19abc491c2793469e0caa7b003ad1bc93a790ca41147010d0eb0`, all 451
