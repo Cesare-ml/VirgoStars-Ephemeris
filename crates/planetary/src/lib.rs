@@ -23,3 +23,6 @@ pub use virgostars_ephemeris_core::de441::{Body, De441, De441Error};
 pub use virgostars_ephemeris_core::planetary_v1::{
     calculate_ut1, Epoch, ErrorKind, PlanetaryError, PlanetarySet, Position, Ut1Time, PLANETS,
 };
+
+/// Modern-epoch lunar points, Chiron and caller-supplied stellar astrometry.
+pub mod extended;

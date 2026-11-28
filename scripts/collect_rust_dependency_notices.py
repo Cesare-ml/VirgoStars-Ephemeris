@@ -11,6 +11,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 DEST = ROOT / "bindings/planetary-python/python/virgostars_planetary/_licenses/THIRD_PARTY_RUST.txt"
+SCIENTIFIC_NOTICES = {
+    ROOT / "THIRD_PARTY_NOTICES.md": DEST.parent / "THIRD_PARTY_NOTICES.md",
+    ROOT / "third_party/ERFA_LICENSE.txt": DEST.parent / "third_party/ERFA_LICENSE.txt",
+}
 MANIFESTS = [ROOT / "bindings/planetary-node/Cargo.toml", ROOT / "bindings/planetary-python/Cargo.toml"]
 
 
@@ -62,10 +66,16 @@ def main():
     if sys.argv[1:] == ["--check"]:
         if not DEST.is_file() or DEST.read_bytes() != output:
             raise SystemExit("Third-party notice file is stale")
+        for source, target in SCIENTIFIC_NOTICES.items():
+            if not target.is_file() or target.read_bytes() != source.read_bytes():
+                raise SystemExit(f"Scientific notice is missing or stale: {target}")
         print("Third-party Rust notices match both locked graphs")
     elif not sys.argv[1:]:
         DEST.parent.mkdir(parents=True, exist_ok=True)
         DEST.write_bytes(output)
+        for source, target in SCIENTIFIC_NOTICES.items():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.read_bytes())
         print(f"Generated {DEST.relative_to(ROOT)} ({len(output)} bytes)")
     else:
         raise SystemExit("Usage: python scripts/collect_rust_dependency_notices.py [--check]")

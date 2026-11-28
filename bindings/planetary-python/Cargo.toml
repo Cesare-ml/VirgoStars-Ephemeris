@@ -2,7 +2,7 @@
 # Modification (2026-11-28): Python adapter for the planetary Rust v1 API.
 [package]
 name = "virgostars-planetary-python"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "CPAL-1.0"
 publish = false
@@ -12,7 +12,7 @@ name = "_native"
 crate-type = ["cdylib"]
 
 [dependencies]
-virgostars-planetary = { path = "../../crates/planetary", version = "=1.0.0" }
+virgostars-planetary = { path = "../../crates/planetary", version = "=1.1.0" }
 pyo3 = { version = "=0.24.2", features = ["extension-module", "abi3-py310"] }
 
 [workspace]

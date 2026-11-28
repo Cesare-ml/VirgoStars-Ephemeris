@@ -7,6 +7,9 @@ const { existsSync, statSync } = require('node:fs');
 
 const PLANETS = Object.freeze(['Sun', 'Moon', 'Mercury', 'Venus', 'MarsBarycenter',
   'JupiterBarycenter', 'SaturnBarycenter', 'UranusBarycenter', 'NeptuneBarycenter', 'PlutoBarycenter']);
+const LUNAR_POINTS = Object.freeze(['MeanNode', 'TrueNode', 'MeanApogee', 'OsculatingApogee']);
+const STAR_FIELDS = ['epochTdb', 'rightAscensionDeg', 'declinationDeg', 'properMotionRaCosDecMasPerYear',
+  'properMotionDecMasPerYear', 'parallaxMas', 'radialVelocityKmPerSecond'];
 
 class PlanetaryError extends Error {
   constructor(code, message, target = null, cause) {
@@ -17,6 +20,19 @@ class PlanetaryError extends Error {
   }
 }
 let addon;
+function checkTime(time) {
+  if (time === null || typeof time !== 'object' || Array.isArray(time) ||
+      typeof time.jdUt1 !== 'number' || typeof time.deltaTSeconds !== 'number' ||
+      typeof time.uncertaintySeconds !== 'number') {
+    throw new PlanetaryError('INVALID_TIME', 'UT1, ΔT and its uncertainty must be numbers.');
+  }
+  if (typeof time.source !== 'string') throw new PlanetaryError('INVALID_SOURCE', 'A ΔT source string is required.');
+}
+function checkedOutcome(outcome, key) {
+  if (outcome.error) throw new PlanetaryError(outcome.error.code, outcome.error.message, outcome.error.target ?? null);
+  if (!outcome[key]) throw new PlanetaryError('UNKNOWN', 'Native adapter returned no result.');
+  return outcome[key];
+}
 function native() {
   if (addon) return addon;
   const bundled = path.join(__dirname, 'native', `${process.platform}-${process.arch}`, 'virgostars_planetary.node');
@@ -63,20 +79,51 @@ class PlanetaryEngine {
       this.#closed = true;
     }
   }
+  loadChiron(spkPath) {
+    if (this.#closed) throw new PlanetaryError('ENGINE_CLOSED', 'Engine is closed.');
+    if (typeof spkPath !== 'string' || !spkPath) throw new PlanetaryError('INVALID_ARGUMENT', 'A Chiron SPK path is required.');
+    const error = this.#engine.loadChiron(spkPath);
+    if (error) throw new PlanetaryError(error.code, error.message);
+  }
+  calculateLunarPointsUt1(targets, time) {
+    if (this.#closed) throw new PlanetaryError('ENGINE_CLOSED', 'Engine is closed.');
+    if (!Array.isArray(targets) || targets.length > LUNAR_POINTS.length ||
+        !Array.from(targets).every(target => typeof target === 'string')) {
+      throw new PlanetaryError('INVALID_TARGETS', 'Targets must be an array of lunar-point names.');
+    }
+    checkTime(time);
+    return checkedOutcome(this.#engine.lunarPoints(targets, time), 'lunar');
+  }
+  calculateModernPlanetsUt1(targets, time) {
+    if (this.#closed) throw new PlanetaryError('ENGINE_CLOSED', 'Engine is closed.');
+    if (!Array.isArray(targets) || targets.length > PLANETS.length ||
+        !Array.from(targets).every(target => typeof target === 'string')) {
+      throw new PlanetaryError('INVALID_TARGETS', 'Targets must be an array of planet names.');
+    }
+    checkTime(time);
+    return checkedOutcome(this.#engine.modernPlanets(targets, time), 'lunar');
+  }
+  calculateChironUt1(time) {
+    if (this.#closed) throw new PlanetaryError('ENGINE_CLOSED', 'Engine is closed.');
+    checkTime(time);
+    return checkedOutcome(this.#engine.chiron(time), 'chiron');
+  }
+  calculateStarUt1(astrometry, solarDeflection, time) {
+    if (this.#closed) throw new PlanetaryError('ENGINE_CLOSED', 'Engine is closed.');
+    if (!astrometry || typeof astrometry !== 'object' || Array.isArray(astrometry) ||
+        !STAR_FIELDS.every(field => typeof astrometry[field] === 'number') || typeof solarDeflection !== 'boolean') {
+      throw new PlanetaryError('INVALID_ARGUMENT', 'Explicit stellar astrometry and solar-deflection choice are required.');
+    }
+    checkTime(time);
+    return checkedOutcome(this.#engine.star(astrometry, solarDeflection, time), 'star');
+  }
   calculateUt1(targets, time) {
     if (this.#closed) throw new PlanetaryError('ENGINE_CLOSED', 'Engine is closed.');
     if (!Array.isArray(targets) || targets.length > PLANETS.length ||
         !Array.from(targets).every(target => typeof target === 'string')) {
       throw new PlanetaryError('INVALID_TARGETS', 'Targets must be an array of target names.');
     }
-    if (time === null || typeof time !== 'object' || Array.isArray(time) ||
-        typeof time.jdUt1 !== 'number' || typeof time.deltaTSeconds !== 'number' ||
-        typeof time.uncertaintySeconds !== 'number') {
-      throw new PlanetaryError('INVALID_TIME', 'UT1, ΔT and its uncertainty must be numbers.');
-    }
-    if (typeof time.source !== 'string') {
-      throw new PlanetaryError('INVALID_SOURCE', 'A ΔT source string is required.');
-    }
+    checkTime(time);
     const outcome = this.#engine.calculate(targets, time);
     if (outcome.error) {
       throw new PlanetaryError(outcome.error.code, outcome.error.message, outcome.error.target ?? null);
@@ -85,4 +132,4 @@ class PlanetaryEngine {
     return outcome.result;
   }
 }
-module.exports = { PLANETS, PlanetaryEngine, PlanetaryError };
+module.exports = { PLANETS, LUNAR_POINTS, PlanetaryEngine, PlanetaryError };

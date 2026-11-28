@@ -16,6 +16,7 @@
 # Modification (2026-11-28): Python test fixture adapted from first_sky_synthetic_pipeline.rs.
 """Offline binding tests against an installed Python planetary package."""
 import math
+import json
 import os
 from pathlib import Path
 import struct
@@ -91,6 +92,67 @@ class PlanetaryTests(unittest.TestCase):
         self.assertEqual(error.target, "Moon")
         with self.assertRaises(v.PlanetaryError) as error: v.PlanetaryEngine(self.file.parent / "missing.eph")
         self.assertEqual(error.exception.code, "EPHEMERIS_FILE")
+
+    def test_extended_synthetic_and_errors(self):
+        t = dict(jd_ut1=2461355, delta_t_seconds=64, uncertainty_seconds=2, source="test")
+        result = self.engine.calculate_lunar_points_ut1(["MeanApogee", "MeanNode"], **t)
+        self.assertEqual([p["target"] for p in result["positions"]], ["MeanApogee", "MeanNode"])
+        self.assertEqual(result["positions"][1]["ecliptic"]["latitude_deg"], 0)
+        planets = self.engine.calculate_modern_planets_ut1(["Moon", "Sun"], **t)
+        self.assertEqual([p["target"] for p in planets["positions"]], ["Moon", "Sun"])
+        for points, code in (([], "INVALID_TARGETS"), (["MeanNode", "MeanNode"], "INVALID_TARGETS"), (["unknown"], "INVALID_TARGETS")):
+            with self.assertRaises(v.PlanetaryError) as error:
+                self.engine.calculate_lunar_points_ut1(points, **t)
+            self.assertEqual(error.exception.code, code)
+        with self.assertRaises(v.PlanetaryError) as error: self.engine.calculate_chiron_ut1(**t)
+        self.assertEqual(error.exception.code, "SPK_REQUIRED")
+        with self.assertRaises(v.PlanetaryError) as error: self.engine.load_chiron(self.file)
+        self.assertEqual(error.exception.code, "SPK_FILE")
+        star = dict(epoch_tdb=2451545, right_ascension_deg=90, declination_deg=20,
+                    proper_motion_ra_cos_dec_mas_per_year=10, proper_motion_dec_mas_per_year=-20,
+                    parallax_mas=10, radial_velocity_km_per_second=5)
+        position = self.engine.calculate_star_ut1(star, solar_deflection=False, **t)
+        self.assertTrue(math.isfinite(position["ecliptic"]["longitude_deg"]))
+        self.assertFalse(position["solar_deflection"])
+        with self.assertRaises(v.PlanetaryError) as error:
+            self.engine.calculate_star_ut1({**star, "parallax_mas": 0}, solar_deflection=True, **t)
+        self.assertEqual(error.exception.code, "CALCULATION")
+
+    @unittest.skipUnless(os.environ.get("DE441_PATH") and os.environ.get("CHIRON_SPK_PATH") and
+                         os.environ.get("PLANETARY_NODE_MODULE"), "DE441, Chiron SPK and Node module are optional")
+    def test_extended_real_data_match_node_fields(self):
+        star = dict(epoch_tdb=2451545, right_ascension_deg=90, declination_deg=20,
+                    proper_motion_ra_cos_dec_mas_per_year=10, proper_motion_dec_mas_per_year=-20,
+                    parallax_mas=10, radial_velocity_km_per_second=5)
+        t = dict(jd_ut1=2451545, delta_t_seconds=64, uncertainty_seconds=2, source="test")
+        script = r'''const m=require(process.env.PLANETARY_NODE_MODULE); const e=new m.PlanetaryEngine(process.env.DE441_PATH);
+const t={jdUt1:2451545,deltaTSeconds:64,uncertaintySeconds:2,source:'test'};
+const s={epochTdb:2451545,rightAscensionDeg:90,declinationDeg:20,properMotionRaCosDecMasPerYear:10,
+properMotionDecMasPerYear:-20,parallaxMas:10,radialVelocityKmPerSecond:5};
+e.loadChiron(process.env.CHIRON_SPK_PATH); console.log(JSON.stringify([e.calculateLunarPointsUt1(m.LUNAR_POINTS,t),
+e.calculateChironUt1(t),e.calculateStarUt1(s,true,t),e.calculateModernPlanetsUt1(m.PLANETS,t)])); e.close();'''
+        node = json.loads(subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True).stdout)
+        with v.PlanetaryEngine(os.environ["DE441_PATH"]) as engine:
+            engine.load_chiron(os.environ["CHIRON_SPK_PATH"])
+            lunar = engine.calculate_lunar_points_ut1(v.LUNAR_POINTS, **t)
+            chiron = engine.calculate_chiron_ut1(**t)
+            stellar = engine.calculate_star_ut1(star, solar_deflection=True, **t)
+            planets = engine.calculate_modern_planets_ut1(v.PLANETS, **t)
+            fields = (("longitude_deg", "longitudeDeg"), ("latitude_deg", "latitudeDeg"), ("distance_au", "distanceAu"),
+                      ("longitude_rate_deg_per_tdb_day", "longitudeRateDegPerTdbDay"),
+                      ("latitude_rate_deg_per_tdb_day", "latitudeRateDegPerTdbDay"),
+                      ("distance_rate_au_per_tdb_day", "distanceRateAuPerTdbDay"))
+            def compare(a, b):
+                for py, js in fields: self.assertEqual(a[py], b[js])
+            for p, q in zip(lunar["positions"], node[0]["positions"]):
+                self.assertEqual(p["target"], q["target"])
+                compare(p["ecliptic"], q["ecliptic"]); compare(p["equatorial"], q["equatorial"])
+            compare(chiron["ecliptic"], node[1]["ecliptic"]); compare(chiron["equatorial"], node[1]["equatorial"])
+            compare(stellar["ecliptic"], node[2]["ecliptic"])
+            for p, q in zip(planets["positions"], node[3]["positions"]):
+                self.assertEqual(p["target"], q["target"])
+                compare(p["ecliptic"], q["ecliptic"]); compare(p["equatorial"], q["equatorial"])
+            self.assertTrue(stellar["solar_deflection"])
 
     @unittest.skipUnless(os.environ.get("DE441_PATH") and os.environ.get("RUST_REFERENCE_MANIFEST"),
                          "full DE441 and Rust reference are optional")

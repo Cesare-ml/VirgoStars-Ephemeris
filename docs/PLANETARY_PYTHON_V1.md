@@ -36,3 +36,7 @@ and limitations as the Rust and Node v1 interfaces. Type hints are included.
 The source is licensed under CPAL-1.0 with the required VirgoStars attribution.
 The distribution includes the notices of its locked Rust dependencies; those
 dependencies and external kernels retain their own terms. No kernel is included.
+
+The additive modern-epoch lunar, Chiron and explicit-astrometry star methods
+use separate conventions documented in the [extended contract](https://github.com/Cesare-ml/VirgoStars-Ephemeris/blob/main/docs/PLANETARY_EXTENDED_V1.md).
+They require caller-supplied data as described there; no SPK or catalog is bundled.
