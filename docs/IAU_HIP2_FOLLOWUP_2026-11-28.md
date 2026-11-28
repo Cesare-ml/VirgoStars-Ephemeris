@@ -46,6 +46,19 @@ crossmatch. Their crossmatch flags and neighbour counts are unknown, not zero.
 Thirty-two of the 121 remain without either association; the 122nd has no HIP2
 record. These quality and identity limits prevent promoting the 46 entries.
 
+Among those 32 without a DR3 association, SIMBAD provides Gaia DR2
+identifiers for Menkalinan and Sheratan. Both Gaia DR2 rows contain only
+two-parameter astrometry, without parallax or proper motion. A local PyERFA
+`pmsafe` propagation of the HIP2 entries, with radial velocity explicitly
+assumed zero, differs from those two DR2 positions by about 0.034″ and
+0.078″ respectively at J2015.5. The Gaia epoch is TCB and its numeric JD is
+approximated as TDB; the two SIMBAD identity associations have not been
+independently proven. The positions remain name-only: one agreement at one
+epoch without a Gaia proper motion does not validate a motion model or
+uncertainty across time. The local `scripts/audit_gaia_dr2_followup.py`
+records its hash-pinned inputs, assumptions and results; it requires a
+separately installed PyERFA and neither fetches nor distributes Gaia data.
+
 For the 122 name-only entries, SIMBAD's default position reference is the
 2007 Hipparcos new reduction for 59, Gaia EDR3 for 58, Gaia DR2 for three,
 and another cited source for two. A SIMBAD result that repeats HIP2 or Gaia
