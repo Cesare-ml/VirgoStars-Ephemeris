@@ -111,7 +111,10 @@ jobs:
           python-version: '3.12'
       - uses: dtolnay/rust-toolchain@stable
       - name: Check bundled star catalog and generator
-        run: python -m unittest discover -s scripts/tests -p 'test_prepare_iau_hip2_catalog.py' -v
+        run: |
+          python -m unittest discover -s scripts/tests -p 'test_prepare_iau_hip2_catalog.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_audit_iau_unavailable.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_audit_simbad_gaia_followup.py' -v
       - name: Build Node native addon
         working-directory: bindings/planetary-node
         run: npm run build
@@ -166,6 +169,9 @@ jobs:
       - name: Run Rust workspace tests
         if: steps.workspace.outputs.available == 'true'
         run: cargo test --workspace --locked
+      - name: Test Gaia diagnostic parser
+        if: steps.workspace.outputs.available == 'true'
+        run: cargo test --locked -p virgostars-planetary --example audit_gaia_hip2
       - name: Check Rust lint
         if: steps.workspace.outputs.available == 'true'
         run: cargo clippy --workspace --all-targets --locked -- -D warnings

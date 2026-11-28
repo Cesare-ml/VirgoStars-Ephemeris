@@ -89,6 +89,7 @@ Provide verifiable astronomical quantities to [Astrological Functions](https://g
 - [MVP-1 fixed-star calculation engine and its historical local comparisons](docs/MVP1_FIXED_STARS_2026-11-16.md)
 - [Bundled IAU/HIP2 star subset, attribution and limits](bindings/planetary-python/python/virgostars_planetary/data/README.md)
 - [IAU/HIP2 catalog validation record](docs/IAU_HIP2_BUNDLED_CATALOG_2026-11-28.md)
+- [Follow-up on name-only stars and Gaia outliers](docs/IAU_HIP2_FOLLOWUP_2026-11-28.md)
 - [Fixed-star catalog: paused local checkpoint and resumption instructions](docs/STAR_CATALOG_PAUSED_2026-11-17.md)
 - [MVP-1 Node binding scaffold (N-API), declared time policy, Swiss-shaped facade; not a drop-in replacement](docs/MVP1_NODE_BINDING_2026-11-16.md)
 - [MVP-1 comparison with JPL Horizons: separations to 8 µas, frame difference understood](docs/MVP1_HORIZONS_COMPARISON_2026-11-16.md)
