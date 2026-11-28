@@ -71,6 +71,24 @@ node scripts/annotate_local_gaia_diagnostic.mjs <manifest.json> <manifest-sha256
 
 ## Results and limitations
 
+- The Gaia crossmatch `xm_flag` provides context for interpreting these
+  comparisons. Of the 26 above 0.1″, six have bit 16 (a two-parameter Gaia
+  solution) and 19 have bit 64 (the match required special handling for
+  Gaia source-quality indicators); one has neither bit. Of the 545 at or
+  below 0.1″, ten have bit 16 and 26 have bit 64. No row has bit 32. These
+  categories are descriptive and do not explain individual discrepancies or
+  establish correct identification. ESA documents the bitmask and matching
+  procedure in its [Gaia DR3 crossmatch algorithm description](https://gea.esac.esa.int/archive/documentation/GDR3/Catalogue_consolidation/chap_crossmatch/sec_crossmatch_algorithm/).
+  A hash-checked local recount is available with:
+
+  ```powershell
+  python scripts/summarize_gaia_flags.py <gaia.csv> <gaia-sha256> <diagnostic.csv> <diagnostic-sha256> 0.1
+  ```
+
+  The input Gaia CSV is identified above; the diagnostic CSV used in this
+  recount has SHA-256
+  `21d7872cca1b84c2e5bd1dc2421b0686e345249d9a70ce78a8f82b2b2dcd5587`.
+  Neither input is distributed here. Three synthetic script tests pass.
 - 571 of 721 requested HIP IDs had Gaia matches; 150 did not. The local input
   lists all 150 unmatched stars with V magnitude below 6, including 55 below 3;
   this observation alone does not establish why they are missing.
