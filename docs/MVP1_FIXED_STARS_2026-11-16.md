@@ -1,9 +1,13 @@
 # MVP 1, row 4 — fixed stars: calculation engine and Hipparcos reader
 
-**Status: Locally tested algorithm and data path; NO star catalog is bundled or
+**Historical status on 2026-11-16: Locally tested algorithm and data path; NO star catalog was bundled or
 approved for redistribution.** The calculation and the reader for the genuine
 Hipparcos file work; the remaining data gates (rights, radial velocity,
 magnitude, names, quality policy) are open. Branch: `integration/mvp1-apparent-pipeline-20261116`.
+
+Later work added a limited, separately attributed IAU/HIP2 subset to the
+Node/Python package sources. See its [current data notice](../bindings/planetary-python/python/virgostars_planetary/data/README.md)
+for the owner's authorization, actual coverage, missing velocities and limits.
 
 ## What exists
 

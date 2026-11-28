@@ -71,6 +71,28 @@ class PlanetaryTests(unittest.TestCase):
         self.assertEqual(result.exception.code, code)
         return result.exception
 
+    def test_builtin_iau_hip2_catalog(self):
+        catalog = v.StarCatalog.builtin()
+        self.assertEqual(len(catalog), 411)
+        from importlib.resources import files
+        records = json.loads(files("virgostars_planetary").joinpath("data", "iau_hip2.json").read_text(encoding="utf-8"))
+        for record in records:
+            self.assertEqual(catalog.lookup(record["name"])["identifier"], record["identifier"])
+            self.assertEqual(catalog.lookup(record["identifier"])["name"], record["name"])
+            self.assertEqual(catalog.lookup(record["name"])["astrometry"], record["astrometry"])
+        self.assertEqual(catalog.lookup("Regulus")["identifier"], "HIP 49669")
+        self.assertEqual(catalog.lookup("HIP 32349")["name"], "Sirius")
+        self.assertIn("traditional numerical filter", catalog.lookup("Vega")["provenance"])
+        self.assertIsNotNone(catalog.lookup("Vega")["astrometry"])
+        self.assertIsNone(catalog.lookup("Alula Australis")["astrometry"])
+        self.assertIsNone(catalog.lookup("Regulus")["astrometry"]["radial_velocity_km_per_second"])
+        time = dict(jd_ut1=2461355, delta_t_seconds=64, uncertainty_seconds=2, source="test")
+        with self.assertRaises(v.PlanetaryError) as missing:
+            catalog.calculate_ut1(self.engine, "Regulus", missing_velocity="reject", solar_deflection=False, **time)
+        self.assertEqual(missing.exception.code, "MISSING_RADIAL_VELOCITY")
+        result = catalog.calculate_ut1(self.engine, "Regulus", missing_velocity="assume_zero", solar_deflection=False, **time)
+        self.assertTrue(result["radial_velocity_assumed_zero"])
+
     def test_explicit_star_catalog_search_and_calculation(self):
         exported = {}
         exec("from virgostars_planetary import *", exported)
@@ -101,6 +123,35 @@ class PlanetaryTests(unittest.TestCase):
         result = catalog.calculate_ut1(self.engine, "Fictional", missing_velocity="assume_zero", solar_deflection=False, **time)
         self.assertTrue(result["radial_velocity_assumed_zero"])
         self.assertTrue(math.isfinite(result["position"]["ecliptic"]["longitude_deg"]))
+
+    @unittest.skipUnless(os.environ.get("DE441_PATH") and os.environ.get("NODE_PLANETARY_MODULE"),
+                         "real DE441 and local Node module are optional")
+    def test_builtin_catalog_node_python_real_de441_parity(self):
+        catalog = v.StarCatalog.builtin()
+        engine = v.PlanetaryEngine(os.environ["DE441_PATH"])
+        try:
+            results = [catalog.calculate_ut1(engine, name, missing_velocity="assume_zero", solar_deflection=False,
+                       jd_ut1=2451545, delta_t_seconds=64, uncertainty_seconds=2, source="test")
+                       for name in ("Regulus", "Vega")]
+        finally:
+            engine.close()
+        script = """
+const {StarCatalog,PlanetaryEngine}=require(process.env.NODE_PLANETARY_MODULE);
+const c=StarCatalog.builtin(), e=new PlanetaryEngine(process.env.DE441_PATH);
+const r=['Regulus','Vega'].map(n=>c.calculateUt1(e,n,'assumeZero',false,
+ {jdUt1:2451545,deltaTSeconds:64,uncertaintySeconds:2,source:'test'}));
+e.close(); console.log(JSON.stringify(r));
+"""
+        node = json.loads(subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True).stdout)
+        for py_result, node_result in zip(results, node):
+            self.assertEqual(py_result["identifier"], node_result["identifier"])
+            self.assertTrue(py_result["radial_velocity_assumed_zero"])
+            self.assertTrue(node_result["radialVelocityAssumedZero"])
+            for py, js in (("longitude_deg", "longitudeDeg"), ("latitude_deg", "latitudeDeg"),
+                           ("distance_au", "distanceAu"), ("longitude_rate_deg_per_tdb_day", "longitudeRateDegPerTdbDay"),
+                           ("latitude_rate_deg_per_tdb_day", "latitudeRateDegPerTdbDay"),
+                           ("distance_rate_au_per_tdb_day", "distanceRateAuPerTdbDay")):
+                self.assertEqual(py_result["position"]["ecliptic"][py], node_result["position"]["ecliptic"][js])
 
     @unittest.skipUnless(os.environ.get("DE441_PATH") and os.environ.get("NODE_PLANETARY_MODULE"),
                          "real DE441 and local Node module are optional")

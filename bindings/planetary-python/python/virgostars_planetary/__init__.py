@@ -4,6 +4,8 @@ SPDX-License-Identifier: CPAL-1.0. Powered by VirgoStars; see LICENSE.
 Modification (2026-11-28): expose explicit UT1 and caller-supplied ΔT.
 """
 from os import PathLike, fspath
+from importlib.resources import files
+import json
 from typing import Literal, TypedDict
 
 from . import _native
@@ -144,7 +146,17 @@ _STAR_KEYS = ("epoch_tdb", "right_ascension_deg", "declination_deg", "proper_mot
 
 
 class StarCatalog:
-    """Search explicit caller-provided identities; no star data is bundled."""
+    """Search explicit records or the separately attributed bundled IAU/HIP2 subset."""
+    @classmethod
+    def builtin(cls) -> "StarCatalog":
+        """Load IAU names and HIP2 astrometry, including nine documented exceptions."""
+        try:
+            data = files(__package__).joinpath("data", "iau_hip2.json").read_text(encoding="utf-8")
+            records = json.loads(data)
+        except (OSError, ValueError) as exc:
+            raise PlanetaryError("INVALID_CATALOG", "Cannot load bundled star catalog.") from exc
+        return cls(records)
+
     def __init__(self, records: list[StarRecord] | tuple[StarRecord, ...]):
         if not isinstance(records, (list, tuple)):
             raise PlanetaryError("INVALID_CATALOG", "Records must be a list or tuple.")

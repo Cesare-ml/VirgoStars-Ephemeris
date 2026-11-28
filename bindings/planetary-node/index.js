@@ -3,7 +3,7 @@
 // Modification (2026-11-28): narrowly scoped Node planetary v1 API.
 // Modification (2026-11-28): select a bundled platform addon when available.
 const path = require('node:path');
-const { existsSync, statSync } = require('node:fs');
+const { existsSync, readFileSync, statSync } = require('node:fs');
 
 const PLANETS = Object.freeze(['Sun', 'Moon', 'Mercury', 'Venus', 'MarsBarycenter',
   'JupiterBarycenter', 'SaturnBarycenter', 'UranusBarycenter', 'NeptuneBarycenter', 'PlutoBarycenter']);
@@ -60,6 +60,23 @@ function native() {
 
 class StarCatalog {
   #catalog;
+  /** Load the bundled IAU name/HIP2 subset, including name-only records. */
+  static builtin() {
+    const packaged = path.join(__dirname, 'data', 'iau_hip2.json');
+    const checkout = path.join(__dirname, '../planetary-python/python/virgostars_planetary/data/iau_hip2.json');
+    let records;
+    try { records = JSON.parse(readFileSync(existsSync(packaged) ? packaged : checkout, 'utf8')); }
+    catch (error) { throw new PlanetaryError('INVALID_CATALOG', 'Cannot load bundled star catalog.', null, error); }
+    return new StarCatalog(records.map(record => {
+      const a = record.astrometry;
+      return { ...record, astrometry: a == null ? null : {
+        epochTdb: a.epoch_tdb, rightAscensionDeg: a.right_ascension_deg,
+        declinationDeg: a.declination_deg, properMotionRaCosDecMasPerYear: a.proper_motion_ra_cos_dec_mas_per_year,
+        properMotionDecMasPerYear: a.proper_motion_dec_mas_per_year, parallaxMas: a.parallax_mas,
+        radialVelocityKmPerSecond: a.radial_velocity_km_per_second,
+      }};
+    }));
+  }
   constructor(records) {
     if (!Array.isArray(records)) throw new PlanetaryError('INVALID_CATALOG', 'Records must be an array.');
     // napi's optional properties accept undefined, whereas JSON represents
