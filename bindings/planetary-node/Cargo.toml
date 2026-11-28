@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: CPAL-1.0. Powered by VirgoStars; see LICENSE.
+# Modification (2026-11-28): Node adapter for the planetary v1 Rust contract.
+[package]
+name = "virgostars-planetary-node-native"
+version = "1.0.0"
+edition = "2021"
+license = "CPAL-1.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+virgostars-planetary = { path = "../../crates/planetary", version = "=1.0.0" }
+napi = { version = "2", default-features = false, features = ["napi6"] }
+napi-derive = "2"
+
+[build-dependencies]
+napi-build = "2"
+
+[workspace]

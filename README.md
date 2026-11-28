@@ -2,7 +2,7 @@
 
 **A free and open-source astronomical ephemeris project for astrology applications — licensed under CPAL-1.0.**
 
-**Status: the planetary Rust v1 contract is scoped separately from the experimental engine.** The official stable planetary package is available as [planetary-v1.0.0](https://github.com/Cesare-ml/VirgoStars-Ephemeris/releases/tag/planetary-v1.0.0); the rest of the Rust core, Node binding, backend-shaped facade, SPK and stellar APIs remain experimental. Limited SPK type-2 and type-3 geometric comparisons against CSPICE passed with real kernels; broader validation and production integration remain open. This is an original implementation, not a fork, translation, wrapper or redistribution of Swiss Ephemeris.
+**Status: the planetary Rust v1 contract is scoped separately from the experimental engine.** The official stable planetary package is available as [planetary-v1.0.0](https://github.com/Cesare-ml/VirgoStars-Ephemeris/releases/tag/planetary-v1.0.0); a separate Node/TypeScript planetary interface calls this same contract. The rest of the Rust core, older Node binding, backend-shaped facade, SPK and stellar APIs remain experimental. Limited SPK type-2 and type-3 geometric comparisons against CSPICE passed with real kernels; broader validation and production integration remain open. This is an original implementation, not a fork, translation, wrapper or redistribution of Swiss Ephemeris.
 
 
 ## Purpose
@@ -16,6 +16,7 @@ Provide verifiable astronomical quantities to [Astrological Functions](https://g
 ## Read first
 
 - [Planetary v1 Rust contract and compatibility boundary](docs/PLANETARY_V1_CONTRACT.md)
+- [Planetary v1 Node.js and TypeScript interface](docs/PLANETARY_NODE_V1.md)
 - [Planetary v1.0.0 release notes](docs/PLANETARY_V1_RELEASE_NOTES.md)
 - [MVP 1: pacchetto pratico e API planetaria](docs/MVP1_PACCHETTO_PRATICO_2026-11-18.md)
 - [USNO ΔT: source-error provenance and missing values](docs/USNO_DELTAT_ERROR_PROVENANCE_2026-11-18.md)
