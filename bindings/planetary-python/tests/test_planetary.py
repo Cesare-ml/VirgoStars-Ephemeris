@@ -72,6 +72,10 @@ class PlanetaryTests(unittest.TestCase):
         return result.exception
 
     def test_explicit_star_catalog_search_and_calculation(self):
+        exported = {}
+        exec("from virgostars_planetary import *", exported)
+        self.assertIs(exported["StarCatalog"], v.StarCatalog)
+        self.assertTrue({"CatalogAstrometry", "StarRecord", "CatalogPosition"}.issubset(exported))
         astrometry = {"epoch_tdb": 2451545, "right_ascension_deg": 90, "declination_deg": 20,
                       "proper_motion_ra_cos_dec_mas_per_year": 10, "proper_motion_dec_mas_per_year": -20,
                       "parallax_mas": 10}

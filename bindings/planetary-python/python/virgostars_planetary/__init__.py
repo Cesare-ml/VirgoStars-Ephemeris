@@ -340,4 +340,4 @@ class PlanetaryEngine:
                 "positions": [dict(zip(position_keys, position)) for position in positions]}
 
 
-__all__ = ["PLANETS", "LUNAR_POINTS", "Planet", "LunarPoint", "Epoch", "Position", "Coordinates", "StarAstrometry", "LunarPosition", "LunarSet", "ModernPlanetPosition", "ModernPlanetSet", "ChironPosition", "StarPosition", "PlanetarySet", "PlanetaryError", "PlanetaryEngine"]
+__all__ = ["PLANETS", "LUNAR_POINTS", "Planet", "LunarPoint", "Epoch", "Position", "Coordinates", "StarAstrometry", "CatalogAstrometry", "StarRecord", "CatalogPosition", "StarCatalog", "LunarPosition", "LunarSet", "ModernPlanetPosition", "ModernPlanetSet", "ChironPosition", "StarPosition", "PlanetarySet", "PlanetaryError", "PlanetaryEngine"]

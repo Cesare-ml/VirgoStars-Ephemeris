@@ -86,7 +86,7 @@ caller-supplied data; the historical comparison is described in
 ## Node.js and Python
 
 ```js
-const { PlanetaryEngine, LUNAR_POINTS } = require('virgostars-planetary-node');
+const { PlanetaryEngine, LUNAR_POINTS } = require('vs-ephemeris');
 const e = new PlanetaryEngine('/path/to/de441.eph');
 const t = {jdUt1: 2451545, deltaTSeconds: 64, uncertaintySeconds: 2, source: 'example'};
 try {
