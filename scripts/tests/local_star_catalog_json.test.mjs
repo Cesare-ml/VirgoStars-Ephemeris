@@ -26,6 +26,7 @@ test('local converter preserves nulls, aliases and the chosen quality policy', (
     assert.equal(b[0].astrometry.radial_velocity_km_per_second, null);
     assert.equal(a[1].astrometry, null);
     assert.match(a[0].provenance, /strict policy/);
+    assert.match(a[0].provenance, /warnings not included/);
     assert.notEqual(convert(nodeFile, 'node').status, 0);
   } finally {
     for (const path of [input, nodeFile, pythonFile]) { try { unlinkSync(path); } catch {} }

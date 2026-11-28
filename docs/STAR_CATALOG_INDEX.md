@@ -78,3 +78,9 @@ The JSON files are arrays for the corresponding `StarCatalog` constructor.
 Choose new output paths: the JSON converter refuses to overwrite an existing
 file. These files derive from caller-supplied materials and are local test
 artifacts; generation does not establish their redistribution rights.
+The intermediate identity TSV does **not** preserve individual source-manifest
+warnings, magnitude, component decisions or per-entry quality evidence. The
+JSON provenance label explicitly says warnings are not included; consult the
+original manifest before relying on a particular identification or position.
+The strict filter evaluates HIP2 numeric fields and does not resolve any of
+those identity or component warnings.

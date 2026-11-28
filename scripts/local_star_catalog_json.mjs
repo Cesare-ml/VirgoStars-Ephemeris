@@ -28,7 +28,7 @@ const records = lines.map(line => {
     return [key, number];
   })) : null;
   return { name: values[0], identifier: values[1], aliases: values.slice(9),
-    provenance: `project-prepared identities and radial velocity; caller-provided HIP2 I/311 astrometry; ${quality} policy`, astrometry };
+    provenance: `project identities and radial velocity; HIP2 I/311 astrometry; ${quality} policy; source-manifest warnings not included`, astrometry };
 });
 writeFileSync(output, JSON.stringify(records, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
 console.log(`Wrote ${records.length} local identities with ${records.filter(r => r.astrometry).length} astrometry entries`);
