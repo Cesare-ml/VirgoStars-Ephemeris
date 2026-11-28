@@ -8,7 +8,7 @@ Linux binaries are built on Ubuntu 22.04; other distributions and architectures
 need separate validation. There is no ephemeris-file download or fallback.
 
 ```js
-const { PlanetaryEngine, PLANETS } = require('virgostars-planetary-node');
+const { PlanetaryEngine, PLANETS } = require('vs-ephemeris');
 const engine = new PlanetaryEngine('/path/to/de441.eph');
 try {
   const result = engine.calculateUt1(PLANETS, {

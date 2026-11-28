@@ -2,7 +2,7 @@
 // Modification (2026-11-28): exercise an npm-installed package in a fresh consumer.
 'use strict';
 const assert = require('node:assert/strict');
-const { PlanetaryEngine, PlanetaryError, PLANETS, LUNAR_POINTS } = require('virgostars-planetary-node');
+const { PlanetaryEngine, PlanetaryError, PLANETS, LUNAR_POINTS } = require('vs-ephemeris');
 const engine = new PlanetaryEngine(process.env.DE441_PATH);
 const t = {jdUt1:2451545, deltaTSeconds:64, uncertaintySeconds:2, source:'synthetic install check'};
 const result = engine.calculateUt1(PLANETS, t);

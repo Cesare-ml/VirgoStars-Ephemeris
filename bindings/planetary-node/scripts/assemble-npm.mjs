@@ -85,7 +85,7 @@ for (const platform of present) {
 }
 writeFileSync(join(output, 'native', 'sha256.json'), JSON.stringify(digests, null, 2) + '\n');
 const manifest = {
-  name: 'virgostars-planetary-node', version: '1.1.0', private: !!mode,
+  name: 'vs-ephemeris', version: '1.1.0', private: !!mode,
   description: 'Node.js and TypeScript planetary API backed by the VirgoStars Rust core',
   license: 'CPAL-1.0', main: 'index.js', types: 'index.d.ts', engines: {node: '>=20'},
   repository: {type: 'git', url: 'https://github.com/Cesare-ml/VirgoStars-Ephemeris.git'},
