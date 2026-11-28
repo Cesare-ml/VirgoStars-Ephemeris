@@ -62,7 +62,16 @@ class StarCatalog {
   #catalog;
   constructor(records) {
     if (!Array.isArray(records)) throw new PlanetaryError('INVALID_CATALOG', 'Records must be an array.');
-    try { this.#catalog = new (native().NativeStarCatalog)(records); } catch (error) {
+    // napi's optional properties accept undefined, whereas JSON represents
+    // explicitly missing data as null. Preserve either spelling for callers.
+    const normalized = records.map(record => {
+      if (!record || typeof record !== 'object' || Array.isArray(record)) return record;
+      if (record.astrometry == null) return { ...record, astrometry: undefined };
+      const a = record.astrometry;
+      if (typeof a !== 'object' || Array.isArray(a)) return record;
+      return { ...record, astrometry: { ...a, radialVelocityKmPerSecond: a.radialVelocityKmPerSecond ?? undefined } };
+    });
+    try { this.#catalog = new (native().NativeStarCatalog)(normalized); } catch (error) {
       if (error instanceof PlanetaryError) throw error;
       throw new PlanetaryError('INVALID_CATALOG', 'Cannot construct star catalog.', null, error);
     }

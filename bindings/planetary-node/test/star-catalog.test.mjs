@@ -10,10 +10,11 @@ const require = createRequire(import.meta.url);
 const { StarCatalog, PlanetaryEngine, PlanetaryError } = require('../index.js');
 const synthetic = require('./synthetic.cjs');
 const a = { epochTdb: 2451545, rightAscensionDeg: 90, declinationDeg: 20,
-  properMotionRaCosDecMasPerYear: 10, properMotionDecMasPerYear: -20, parallaxMas: 10 };
+  properMotionRaCosDecMasPerYear: 10, properMotionDecMasPerYear: -20, parallaxMas: 10,
+  radialVelocityKmPerSecond: null };
 const records = [
   { name: 'Fictional', identifier: 'FIC 1', aliases: ['shared'], provenance: 'synthetic', astrometry: a },
-  { name: 'Other', identifier: 'FIC 2', aliases: ['shared'], provenance: 'synthetic' },
+  { name: 'Other', identifier: 'FIC 2', aliases: ['shared'], provenance: 'synthetic', astrometry: null },
 ];
 const fail = code => e => e instanceof PlanetaryError && e.code === code;
 test('catalog searches identifiers and preserves ambiguous names', () => {
