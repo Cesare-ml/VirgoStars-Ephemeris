@@ -2,7 +2,7 @@
 
 **A free and open-source astronomical ephemeris project for astrology applications — licensed under CPAL-1.0.**
 
-**Status: EXPERIMENTAL — the Rust core, a local Node binding and an explicit backend-shaped facade are implemented and locally tested. Limited SPK type-2 and type-3 geometric comparisons against CSPICE passed with real kernels; scientific and provenance review, broader validation and production integration remain open.** This is an original implementation, not a fork, translation, wrapper or redistribution of Swiss Ephemeris. See the [current MVP integration checkpoint](docs/MVP1_RECONCILIATION_2026-11-16.md).
+**Status: the planetary Rust v1 contract is scoped separately from the experimental engine.** The official stable planetary package is identified by the `planetary-v1.0.0` GitHub release and tag once published; the rest of the Rust core, Node binding, backend-shaped facade, SPK and stellar APIs remain experimental. Limited SPK type-2 and type-3 geometric comparisons against CSPICE passed with real kernels; broader validation and production integration remain open. This is an original implementation, not a fork, translation, wrapper or redistribution of Swiss Ephemeris.
 
 
 ## Purpose
@@ -15,7 +15,8 @@ Provide verifiable astronomical quantities to [Astrological Functions](https://g
 
 ## Read first
 
-- [Planetary v1 Rust contract (release candidate)](docs/PLANETARY_V1_CONTRACT.md)
+- [Planetary v1 Rust contract and compatibility boundary](docs/PLANETARY_V1_CONTRACT.md)
+- [Planetary v1.0.0 release notes](docs/PLANETARY_V1_RELEASE_NOTES.md)
 - [MVP 1: pacchetto pratico e API planetaria](docs/MVP1_PACCHETTO_PRATICO_2026-11-18.md)
 - [USNO ΔT: source-error provenance and missing values](docs/USNO_DELTAT_ERROR_PROVENANCE_2026-11-18.md)
 - [Bounded historical ΔT estimates for BCE dates](docs/HISTORICAL_DELTAT_NASA_BCE_2026-11-18.md)
@@ -117,7 +118,7 @@ Provide verifiable astronomical quantities to [Astrological Functions](https://g
 - The optional `python scripts/spk_naif_reference.py compare` command checks ordered SPK kernel bytes and reference fingerprints, runs the canonical Rust NAIF comparator with Cargo offline, then rechecks the files even on failure.
 - The historical JavaScript prototypes and synthetic tests are research artifacts, not a second production astronomical engine.
 - Real NASA/JPL reference-vector validation and broadly validated SPK support remain open gates; passing synthetic tests does not establish scientific accuracy.
-- Rust-backed WebAssembly/TypeScript and Python bindings, stable public releases and production integration are not implemented.
+- Rust-backed WebAssembly/TypeScript and Python bindings and production integration are not implemented. A planetary v1 source release is scoped to the contract above; it does not make the rest of the engine stable.
 - GitHub Actions `Rust development CI` is present on `dev/ephemeris` and checks Rust formatting, debug/release tests, strict Clippy, Rustdoc, Windows GNU cross-compilation, and native Windows/macOS tests. Passing CI validates these code checks, **not** astronomical accuracy against independent NASA/JPL data.
 
 **License:** Original VirgoStars-Ephemeris code is provided under [CPAL-1.0](LICENSE), including its Exhibits A/B, with required attribution and network-use provisions. See [NOTICE](NOTICE) and [Licensing and visible credits](docs/LICENSING_AND_CREDITS.md). A Credits/About link is encouraged but does not necessarily satisfy the license's launch/session prominence requirement.
