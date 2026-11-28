@@ -70,8 +70,8 @@ individually accepted for only 16 stars, not the whole catalog.
 ```powershell
 cargo run --locked -p virgostars-planetary --example export_local_star_catalog -- `
   <new-local-fixture.tsv> <hip2.dat> strict > <new-local-astrometry.tsv>
-node scripts/local_star_catalog_json.mjs <new-local-astrometry.tsv> <new-node-records.json> node
-node scripts/local_star_catalog_json.mjs <new-local-astrometry.tsv> <new-python-records.json> python
+node scripts/local_star_catalog_json.mjs <new-local-astrometry.tsv> <new-node-records.json> node <manifest.json>
+node scripts/local_star_catalog_json.mjs <new-local-astrometry.tsv> <new-python-records.json> python <manifest.json>
 ```
 
 The JSON files are arrays for the corresponding `StarCatalog` constructor.
@@ -80,7 +80,9 @@ file. These files derive from caller-supplied materials and are local test
 artifacts; generation does not establish their redistribution rights.
 The intermediate identity TSV does **not** preserve individual source-manifest
 warnings, magnitude, component decisions or per-entry quality evidence. The
-JSON provenance label explicitly says warnings are not included; consult the
-original manifest before relying on a particular identification or position.
-The strict filter evaluates HIP2 numeric fields and does not resolve any of
-those identity or component warnings.
+JSON converter therefore verifies every name, identifier, alias and radial
+velocity against the original manifest, and includes each record's warning
+count in its provenance. Consult the original manifest for warning details and
+before relying on a particular identification or position. The strict filter
+evaluates HIP2 numeric fields and does not resolve identity or component
+warnings.
