@@ -1,7 +1,8 @@
 # Planetary v1 Rust contract
 
-**Release candidate, not yet an official stable release.** This document
-defines the proposed compatibility boundary for the planetary MVP. It does
+This document defines the compatibility boundary for the planetary MVP. The
+official stable package is identified by the published `planetary-v1.0.0`
+GitHub release and tag; this document alone does not assert publication. It does
 not promote the remainder of the crate, the experimental Node binding,
 stellar calculations, SPK support, Desktop or the web server to stable.
 
@@ -84,13 +85,23 @@ or the uncertainty of ancient Earth rotation. Solar-neighborhood behavior and
 the limited observational meaning of ancient UT1 remain subject to the detailed
 evidence and caveats in that checkpoint.
 
-The proposed versioned surface is the `virgostars-planetary` crate, which
+The versioned surface is the `virgostars-planetary` crate, which
 reuses the core's `planetary_v1` module, the named `Body` targets and the
 caller-supplied classic `De441` reader necessary to invoke it. The crate is
-currently configured `publish = false`: the intended source distribution is a
+configured `publish = false`: the source distribution is a
 Git tag, not a crates.io publication. The underlying core stays at `0.1.0` and
 its other public modules remain experimental. `ErrorKind` and output structs are non-exhaustive to permit compatible
 additions; consumers must handle unknown error kinds. Changing the established
 meaning, units, time scale, corrections or supported targets requires a new
-versioned interface or a documented breaking release. This proposal does not
-declare that a package has already been published or that Desktop is released.
+versioned interface or a documented breaking release. Neither this contract nor
+the source tag constitutes a release of Desktop.
+
+After the GitHub release and tag exist, a Cargo consumer can use:
+
+```toml
+virgostars-planetary = { git = "https://github.com/Cesare-ml/VirgoStars-Ephemeris", tag = "planetary-v1.0.0", version = "1.0.0" }
+```
+
+Compatible fixes preserve this contract; breaking changes require a new major
+version or an explicitly distinct versioned interface. No maintenance period
+or schedule is guaranteed by this document.
