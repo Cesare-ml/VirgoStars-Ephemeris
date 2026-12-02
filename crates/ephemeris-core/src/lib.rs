@@ -15,6 +15,7 @@
 // Modification (2026-11-18): expose opt-in historical Delta T scenarios.
 // Modification (2026-11-18): expose opt-in UT1 rate candidates.
 // Modification (2026-11-18): expose explicit historical local-clock conversion.
+// Modification (2026-12-02): expose geometric twilight altitude circles.
 
 //! VirgoStars Ephemeris: independent astronomical numerical foundations.
 //!
@@ -74,6 +75,7 @@ pub mod spk_relative_state;
 pub mod spk_type21;
 pub mod state;
 pub mod time;
+pub mod twilight;
 pub mod wgs84_ecef;
 
 pub use chebyshev::{evaluate_chebyshev, ChebyshevSample};
