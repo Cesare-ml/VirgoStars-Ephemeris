@@ -1,0 +1,13 @@
+# Approximate solar diurnal arc
+
+**Status:** experimental geometric construction; not a solar ephemeris, an event solver or a prediction of visibility.
+
+The caller supplies geodetic latitude and the Sun's true horizontal direction at the displayed instant, already computed for the same observer. The engine converts this direction to its current topocentric equatorial declination, holds that declination fixed, sweeps local hour angle from the eastern crossing of the ideal geometric horizontal plane to the western crossing, and samples at most 2° apart. The current direction is included whenever it belongs to the arc. A complete continuously above-horizon circle is sampled from −180° to +180° and explicitly closed.
+
+This is a fixed-declination teaching approximation: the Sun's real declination, topocentric parallax and right ascension evolve during a day. The curve has no timestamps and is not the true path over a calendar day. It excludes refraction, horizon dip, apparent solar radius, terrain and atmosphere, so its plane crossings are not sunrise/sunset predictions. The input direction's source, epoch and corrections are determined by the calling provider; the construction does not re-compute ephemerides. At an exact geographic pole, azimuth depends on a consistent caller-supplied local north convention.
+
+Following [USNO's horizontal-coordinate formula](https://aa.usno.navy.mil/faq/alt_az), `sin(h) = sin(latitude) sin(declination) + cos(latitude) cos(declination) cos(hour_angle)`. The construction classifies its own *frozen circle* as crossing the plane, always above, always below, or grazing. A 1e-12 tolerance on `sin(h)` distinguishes numerical contact. Upper tangency has no positive-altitude arc; lower tangency is a full circle touching the plane once; a pole/equinox coincidence is entirely on the plane and returns no polyline. These classes do not assert whether real events occur at polar latitudes.
+
+Inputs outside latitude/altitude ±90°, azimuth [0°, 360°], or non-finite inputs return an error. At the zenith the azimuth is inherently undefined and a finite conventional value is used; comparisons should use direction vectors. The output supplies the frozen declination, status, optional grazing kind, versioned provenance, and 0–182 horizontal directions.
+
+The tests cover analytical equinox and solstice-like fixed declination fixtures, both polar hemispheres, the exact poles, all three grazing cases, current-direction inclusion and 3D vector continuity at zenith. Those are geometric tests; they are not comparisons against observed sunrise times or independent high-precision solar ephemerides.

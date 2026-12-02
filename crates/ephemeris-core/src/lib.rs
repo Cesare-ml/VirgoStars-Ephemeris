@@ -16,6 +16,7 @@
 // Modification (2026-11-18): expose opt-in UT1 rate candidates.
 // Modification (2026-11-18): expose explicit historical local-clock conversion.
 // Modification (2026-12-02): expose geometric twilight altitude circles.
+// Modification (2026-12-02): expose the approximate fixed-declination solar diurnal arc.
 
 //! VirgoStars Ephemeris: independent astronomical numerical foundations.
 //!
@@ -72,6 +73,7 @@ pub mod spk_index;
 pub mod spk_kernel_set;
 pub mod spk_pair_diagnostics;
 pub mod spk_relative_state;
+pub mod solar_diurnal;
 pub mod spk_type21;
 pub mod state;
 pub mod time;
