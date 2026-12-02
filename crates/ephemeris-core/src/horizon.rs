@@ -11,6 +11,7 @@
 // Contributors retain applicable rights in their own contributions under the terms of this License.
 //
 // [NOTE: The text of this Exhibit A may differ slightly from the text of the notices in the Source Code files of the Original Code. You should use the text of this Exhibit A rather than the text found in the Original Code Source Code for Your Modifications.]
+// Modification (2026-12-02): expose an observer sky frame independent of house angles.
 
 //! Atmospheric refraction and horizon coordinates.
 //!
@@ -51,8 +52,8 @@
 use std::error::Error;
 use std::fmt;
 
-use crate::earth_orientation::{ecliptic_nutation, OrientationError};
-use crate::house_angles::{house_angles, HouseAnglesError};
+use crate::earth_orientation::{ecliptic_nutation, gast_iau2006, OrientationError};
+use crate::house_angles::HouseAnglesError;
 
 /// Standard sea-level pressure, hPa.
 pub const STANDARD_PRESSURE_HPA: f64 = 1013.25;
@@ -404,6 +405,42 @@ pub fn ecliptic_to_equatorial(
     ))
 }
 
+/// Local celestial-frame quantities required by an observer's sky, independent
+/// of astrological houses, ascendant, or observer latitude.
+///
+/// At a geographic pole the east longitude establishes a conventional local
+/// reference meridian: azimuths are meaningful relative to that convention and
+/// should not be interpreted as a unique geographic north direction.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ObserverSkyFrame {
+    /// Local apparent sidereal angle in degrees [0,360), also called ARMC.
+    pub armc_deg: f64,
+    /// True ecliptic obliquity of date in degrees.
+    pub true_obliquity_deg: f64,
+}
+
+/// Calculate an observer's sky frame from explicit UT1/TT Julian dates and
+/// east-positive longitude. No latitude, houses or horizon intersection is
+/// calculated. The orientation model has the same bounds and approximation as
+/// [`crate::earth_orientation::gast_iau2006`]; its omitted complementary terms
+/// mean this angle is not full IAU 2006 GAST.
+pub fn observer_sky_frame(
+    ut1_jd: f64,
+    tt_jd: f64,
+    longitude_deg_east: f64,
+) -> Result<ObserverSkyFrame, HorizonError> {
+    if !longitude_deg_east.is_finite() || longitude_deg_east.abs() > 360.0 {
+        return Err(HorizonError::InvalidSite);
+    }
+    let apparent_greenwich = gast_iau2006(ut1_jd, tt_jd)?.to_degrees();
+    let armc = (apparent_greenwich + longitude_deg_east).rem_euclid(360.0);
+    let true_obliquity_deg = ecliptic_nutation(tt_jd)?.true_obliquity_deg();
+    Ok(ObserverSkyFrame {
+        armc_deg: if armc >= 360.0 { 0.0 } else { armc },
+        true_obliquity_deg,
+    })
+}
+
 /// Local apparent sidereal time in degrees (the ARMC): Greenwich apparent sidereal
 /// time of `ut1_jd`/`tt_jd` plus the east longitude.
 pub fn local_apparent_sidereal_deg(
@@ -411,8 +448,17 @@ pub fn local_apparent_sidereal_deg(
     tt_jd: f64,
     longitude_deg_east: f64,
 ) -> Result<f64, HorizonError> {
-    // The latitude only matters for the Ascendant, which is not used here.
-    Ok(house_angles(ut1_jd, tt_jd, 0.0, longitude_deg_east)?.armc_deg)
+    // Preserve this older API's error variants while no longer calculating
+    // ascendant, Midheaven or extra angles at an artificial latitude.
+    observer_sky_frame(ut1_jd, tt_jd, longitude_deg_east)
+        .map(|frame| frame.armc_deg)
+        .map_err(|error| match error {
+            HorizonError::InvalidSite => HorizonError::HouseAngles(HouseAnglesError::InvalidSite),
+            HorizonError::Orientation(inner) => {
+                HorizonError::HouseAngles(HouseAnglesError::Orientation(inner))
+            }
+            other => other,
+        })
 }
 
 #[cfg(test)]

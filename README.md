@@ -15,6 +15,7 @@ Provide verifiable astronomical quantities to [Astrological Functions](https://g
 
 ## Read first
 
+- [Observer sky frame independent of houses](docs/OBSERVER_SKY_FRAME_2026-12-02.md)
 - [Geometric twilight altitude circles (experimental Rust core)](docs/TWILIGHT_ALTITUDE_CIRCLES_2026-12-02.md)
 - [MVP 1: pacchetto pratico e API planetaria](docs/MVP1_PACCHETTO_PRATICO_2026-11-18.md)
 - [USNO ΔT: source-error provenance and missing values](docs/USNO_DELTAT_ERROR_PROVENANCE_2026-11-18.md)
