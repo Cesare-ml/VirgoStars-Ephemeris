@@ -17,6 +17,7 @@
 // Modification (2026-11-18): expose explicit historical local-clock conversion.
 // Modification (2026-12-02): expose geometric twilight altitude circles.
 // Modification (2026-12-02): expose the approximate fixed-declination solar diurnal arc.
+// Modification (2026-12-02): expose geometric perpetual-visibility boundaries.
 
 //! VirgoStars Ephemeris: independent astronomical numerical foundations.
 //!
@@ -63,6 +64,7 @@ pub mod light_deflection;
 pub mod light_time;
 pub mod local_sidereal;
 pub mod lunar_points;
+pub mod perpetual_visibility;
 pub mod rise_transit;
 pub mod six_field_units;
 pub mod solar_eclipse;

@@ -1,0 +1,11 @@
+# Geometric perpetual-visibility boundaries
+
+**State: experimental core geometry, not an event or object-visibility prediction.**
+
+`perpetual_visibility_circles(latitude_deg)` constructs the boundaries of regions of constant equatorial declination that are strictly above or below the ideal geometric horizontal plane through a complete rotation. Input is observer latitude, north positive, in degrees in `[-90,90]`; non-finite/out-of-range input fails explicitly. Output is appearance then occultation, with geometric altitude and north-through-east azimuth, in degrees; no time, ephemeris, refraction, horizon dip, terrain, parallax, object motion or disc size is involved. At a geographic pole the local azimuth origin is defined by the caller's conventional meridian.
+
+The [US Naval Observatory altitude formula](https://aa.usno.navy.mil/faq/alt_az), `sin(h) = sin(phi) sin(delta) + cos(phi) cos(delta) cos(H)`, has minimum and maximum at opposite hour angles. Consequently, for nonzero latitude φ, the tangent boundary declinations are `sign(φ) * (90° − |φ|)` for appearance and its negative for occultation. The boundaries **touch** the horizon: equality is not strictly always above/below. The circumpolar regions are the caps beyond those limits; the lines alone do not claim an object is perpetually visible or invisible. Samples advance in 2° steps through a full 360°, including coincident endpoints (181 directions).
+
+At the exact equator the two caps have zero area, and the mathematical boundary circles degenerate into the two celestial poles on the horizon. Each is returned once as `point`, with north assigned to appearance by convention; no arbitrary near-equator epsilon is used. At either exact geographic pole both boundary circles coincide with the horizon and are each marked `coincident_horizon`; a renderer should convey that overlap rather than show two spurious separate lines. Near, but not exactly at, these limits the normal circles are retained. The azimuth of a direction at zenith/nadir is indeterminate: comparisons there must use vectors.
+
+No external datasets or third-party code were added. Tests exercise representative and near-singular latitudes, tangencies and local unit-vector formulas; these are mathematical checks, not independent validation of a real observing location, atmosphere, instruments or object ephemeris.
