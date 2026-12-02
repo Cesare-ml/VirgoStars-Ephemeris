@@ -2,6 +2,11 @@
 // Original VirgoStars-Ephemeris code, Copyright (c) 2026 Cesare-ml and contributors.
 // Modification (2026-12-02): test the house-independent observer sky frame.
 
+use virgostars_ephemeris_core::calendar::{Calendar, TimeScale};
+use virgostars_ephemeris_core::calendar_decimal_hours::{julday_f64, DecimalHourDateTime};
+use virgostars_ephemeris_core::historical_orientation::{
+    experimental_house_angles, experimental_observer_sky_frame,
+};
 use virgostars_ephemeris_core::horizon::{
     equatorial_to_horizontal, local_apparent_sidereal_deg, observer_sky_frame, HorizonError,
 };
@@ -113,5 +118,65 @@ fn invalid_longitudes_and_epochs_fail_and_legacy_errors_are_preserved() {
     assert!(matches!(
         local_apparent_sidereal_deg(2_300_000.0, 2_300_000.0, 0.0),
         Err(HorizonError::HouseAngles(HouseAnglesError::Orientation(_)))
+    ));
+}
+
+#[test]
+fn experimental_historical_frame_matches_existing_path_and_works_at_exact_poles() {
+    // Sampled historical model comparisons only: this is not a long-term
+    // accuracy guarantee or an independent validation of its extrapolation.
+    for (year, delta) in [
+        (-12999, 8.247982728695737),
+        (0, 0.12212644332679122),
+        (2000, 0.0007403796199061666),
+        (3999, 0.15087310111040808),
+    ] {
+        let ut1 = julday_f64(
+            DecimalHourDateTime {
+                year,
+                month: 7,
+                day: 1,
+                decimal_hour: 12.0,
+                scale: TimeScale::Ut1,
+            },
+            Calendar::ProlepticGregorian,
+        )
+        .unwrap();
+        let tt = ut1 + delta;
+        for lon in [-180.0, 0.0, 45.0, 180.0] {
+            let frame = experimental_observer_sky_frame(ut1, tt, lon).unwrap();
+            assert!((0.0..360.0).contains(&frame.armc_deg));
+            assert!(frame.true_obliquity_deg.is_finite());
+            for lat in [-89.999, -75.0, 0.0, 75.0, 89.999] {
+                let houses = experimental_house_angles(ut1, tt, lat, lon).unwrap();
+                angle_near(frame.armc_deg, houses.armc_deg, 1e-12);
+                near(frame.true_obliquity_deg, houses.true_obliquity_deg, 1e-12);
+            }
+            for (lat, expected_alt, expected_az) in [(90.0, 23.5, 180.0), (-90.0, -23.5, 0.0)] {
+                let pole =
+                    equatorial_to_horizontal(frame.armc_deg, 23.5, frame.armc_deg, lat).unwrap();
+                near(pole.true_altitude_deg, expected_alt, 1e-12);
+                angle_near(pole.azimuth_north_east_deg, expected_az, 1e-12);
+                assert!(experimental_house_angles(ut1, tt, lat, lon).is_err());
+            }
+            let rotated = experimental_observer_sky_frame(
+                ut1,
+                tt,
+                lon + if lon < 180.0 { 45.0 } else { -45.0 },
+            )
+            .unwrap();
+            let step = if lon < 180.0 { 45.0 } else { -45.0 };
+            angle_near(rotated.armc_deg, frame.armc_deg + step, 1e-12);
+        }
+    }
+    for lon in [f64::NAN, f64::INFINITY, 361.0, -361.0] {
+        assert_eq!(
+            experimental_observer_sky_frame(2_451_545.0, 2_451_545.0, lon),
+            Err(HorizonError::InvalidSite)
+        );
+    }
+    assert!(matches!(
+        experimental_observer_sky_frame(f64::NAN, 2_451_545.0, 0.0),
+        Err(HorizonError::Orientation(_))
     ));
 }

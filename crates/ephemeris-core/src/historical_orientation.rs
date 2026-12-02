@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CPAL-1.0. Powered by VirgoStars; see LICENSE.
+// Modification (2026-12-02): expose an experimental historical sky frame without houses.
 //! Experimental long-term sidereal and house orientation, with explicit UT1/TT.
 //!
 //! The mean Sun is constructed from the Simon et al. (1994), section 5.8.3,
@@ -15,6 +16,7 @@
 use crate::earth_orientation::{
     experimental_extrapolated_nutation, matrix_vector_multiply, OrientationError,
 };
+use crate::horizon::{HorizonError, ObserverSkyFrame};
 use crate::house_angles::{
     angles_from_armc, extra_angles_from_armc, HouseAngles, HouseAnglesError,
 };
@@ -51,6 +53,30 @@ pub fn experimental_gast(ut1_jd: f64, tt_jd: f64) -> Result<f64, OrientationErro
     let longitude = ecliptic_y.atan2(ecliptic_x);
     let ut_fraction = (ut1_jd + 0.5).rem_euclid(1.0);
     Ok((longitude + ut_fraction * TAU - PI + nutation.d_psi_rad * eps.cos()).rem_euclid(TAU))
+}
+
+/// Experimental historical sky frame for an explicit UT1/TT and east-positive
+/// reference meridian. This is the same extrapolated orientation model used by
+/// [`experimental_house_angles`], without computing ascendant, Midheaven,
+/// houses, or taking an observer latitude. At either geographic pole the given
+/// longitude defines the conventional local north/east axes; it is not a unique
+/// physical longitude. Long-term accuracy is not guaranteed.
+pub fn experimental_observer_sky_frame(
+    ut1_jd: f64,
+    tt_jd: f64,
+    longitude_deg_east: f64,
+) -> Result<ObserverSkyFrame, HorizonError> {
+    if !longitude_deg_east.is_finite() || longitude_deg_east.abs() > 360.0 {
+        return Err(HorizonError::InvalidSite);
+    }
+    let armc =
+        (experimental_gast(ut1_jd, tt_jd)?.to_degrees() + longitude_deg_east).rem_euclid(360.0);
+    let obliquity = experimental_direct_obliquity(tt_jd)?
+        + experimental_extrapolated_nutation(tt_jd)?.d_epsilon_rad;
+    Ok(ObserverSkyFrame {
+        armc_deg: if armc >= 360.0 { 0.0 } else { armc },
+        true_obliquity_deg: obliquity.to_degrees(),
+    })
 }
 
 /// Experimental house geometry at an explicit UT1/TT and east-positive site.
