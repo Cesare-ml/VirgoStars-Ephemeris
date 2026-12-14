@@ -112,14 +112,14 @@ fn scale(a: [f64; 3], k: f64) -> [f64; 3] {
 
 /// The Moon relative to the Earth's shadow at one instant.
 #[derive(Clone, Copy, Debug)]
-struct ShadowState {
+pub(crate) struct ShadowState {
     /// Distance of the Moon's centre from the axis, km.
-    rho: f64,
-    umbra_radius: f64,
-    penumbra_radius: f64,
+    pub(crate) rho: f64,
+    pub(crate) umbra_radius: f64,
+    pub(crate) penumbra_radius: f64,
 }
 
-fn shadow_state(p: &SunMoon) -> ShadowState {
+pub(crate) fn shadow_state(p: &SunMoon) -> ShadowState {
     let d = norm(p.sun_km);
     let axis = scale(p.sun_km, -1.0 / d);
     let z = dot(p.moon_km, axis);

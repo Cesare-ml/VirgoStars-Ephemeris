@@ -176,6 +176,21 @@ export class Engine {
   lunarEclipseUt(jdUt: number, backward?: boolean): LunarEclipseResult;
   /** First solar eclipse (global circumstances); kind bits 4/8/16/32 plus 1 (central) or 2. */
   solarEclipseUt(jdUt: number, backward?: boolean): SolarEclipseResult;
+  /** Topocentric solar-eclipse circumstances at a place and a UT instant. */
+  solarHowUt(jdUt: number, lonDegEast: number, latDeg: number, heightM: number): SolarHowResult;
+  /** The point of the globe under the shadow axis at a UT instant, with the circumstances there. */
+  solarWhereUt(jdUt: number): {
+    longitude: number; latitude: number; central: boolean;
+    umbraTouchesGlobe: boolean; umbraIsTotal: boolean; how: SolarHowResult;
+  };
+  /** Next (or previous) solar eclipse seen from a place, with its local contacts. */
+  solarWhenLocUt(jdUt: number, lonDegEast: number, latDeg: number, heightM: number, backward?: boolean): {
+    maximum: number; first: number; second?: number | null; third?: number | null; fourth: number;
+    firstAltitude?: number | null; secondAltitude?: number | null; thirdAltitude?: number | null;
+    fourthAltitude?: number | null; horizonCrossing?: number | null; horizonRising: boolean; how: SolarHowResult;
+  };
+  /** Lunar-eclipse shadow magnitudes at a UT instant and the Moon's height from a place. */
+  lunarHowUt(jdUt: number, lonDegEast: number, latDeg: number, heightM: number): LunarHowResult;
   fixstarTdb(hip: number, rvKmS: number | null, jdTdb: number, flags?: number): CalcResult;
   fixstarUt(hip: number, rvKmS: number | null, jdUt: number, flags?: number): CalcResult;
   fixstarExplicitTdb(astrometry: ExplicitStarAstrometry, rvKmS: number | null, jdTdb: number, flags?: number): CalcResult;
@@ -214,6 +229,31 @@ export interface LunarEclipseResult {
   totalEnd?: number | null;
   umbralMagnitude: number;
   penumbralMagnitude: number;
+}
+
+export interface SolarHowResult {
+  /** 0 none, 16 partial, 8 annular, 4 total, as seen from the place. */
+  kind: number;
+  axisPiercesGlobe: boolean;
+  diameterFraction: number;
+  moonSunDiameterRatio: number;
+  obscuration: number;
+  coreShadowKm: number;
+  separationDeg: number;
+  azimuthSouthDeg: number;
+  trueAltitudeDeg: number;
+  apparentAltitudeDeg: number;
+}
+
+export interface LunarHowResult {
+  /** 0 none, 64 penumbral, 16 partial, 4 total; independent of the place. */
+  kind: number;
+  umbralMagnitude: number;
+  penumbralMagnitude: number;
+  oppositionDistanceDeg: number;
+  azimuthSouthDeg: number;
+  trueAltitudeDeg: number;
+  apparentAltitudeDeg: number;
 }
 
 export interface SolarEclipseResult {
