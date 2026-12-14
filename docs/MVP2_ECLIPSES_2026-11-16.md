@@ -96,9 +96,9 @@ eclipse from 1900-03 to 2026-01 compared in sequence:
 
 ## Not done
 
-- **Local circumstances**: `swe_sol_eclipse_when_loc`, `swe_sol_eclipse_how`,
-  `swe_lun_eclipse_when_loc`, `swe_lun_eclipse_how`, the geographic `swe_sol_eclipse_where`, and
-  occultations of planets and stars.
+- **Local circumstances** were added later: see
+  [MVP2_ECLIPSES_LOCAL_2026-12-14.md](MVP2_ECLIPSES_LOCAL_2026-12-14.md). Occultations of planets and
+  stars are still missing.
 - Saros numbers and the magnitudes of solar eclipses. The lunar magnitudes are computed in the
   core and exposed on `Engine.lunarEclipseUt`, not in the Swiss-shaped result.
 - Dates outside 1900 – mid 2027 (as for every UT entry point without a loaded ΔT table).

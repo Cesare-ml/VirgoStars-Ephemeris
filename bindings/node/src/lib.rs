@@ -82,11 +82,16 @@ use virgostars_ephemeris_core::horizon::{
     STANDARD_LAPSE_RATE,
 };
 use virgostars_ephemeris_core::house_angles::house_angles;
+use virgostars_ephemeris_core::lunar_local::{lunar_attributes, LunarPhase};
 use virgostars_ephemeris_core::lunar_points::{lunar_point, LunarPoint};
 use virgostars_ephemeris_core::rise_transit::{
     find_event, Atmosphere, Disc, Event, Limb, Request, RiseError, Site, SkyPosition,
 };
 use virgostars_ephemeris_core::solar_eclipse::{next_solar_eclipse, SolarKind};
+use virgostars_ephemeris_core::solar_local::{
+    next_local_solar_eclipse, shadow_ground_point, solar_attributes, LocalKind, Place, Sample,
+    SolarAttributes,
+};
 use virgostars_ephemeris_core::spk_type21::SmallBodySpk;
 
 /// Swiss-style flag bits this binding understands (values are the public
@@ -700,6 +705,81 @@ pub struct SolarEclipseResult {
     pub gamma: f64,
     /// Local apparent noon at the ground point under the axis, near the maximum (0 if none).
     pub noon: f64,
+}
+
+#[napi(object)]
+pub struct LunarHowResult {
+    /// 0 none, 64 penumbral, 16 partial, 4 total (the reference's bits); independent of the place.
+    pub kind: i32,
+    pub umbral_magnitude: f64,
+    pub penumbral_magnitude: f64,
+    pub opposition_distance_deg: f64,
+    pub azimuth_south_deg: f64,
+    pub true_altitude_deg: f64,
+    pub apparent_altitude_deg: f64,
+}
+
+#[napi(object)]
+pub struct SolarHowResult {
+    /// 0 none, 16 partial, 8 annular, 4 total (the reference's bits) as seen from the place.
+    pub kind: i32,
+    pub axis_pierces_globe: bool,
+    pub diameter_fraction: f64,
+    pub moon_sun_diameter_ratio: f64,
+    pub obscuration: f64,
+    pub core_shadow_km: f64,
+    pub separation_deg: f64,
+    pub azimuth_south_deg: f64,
+    pub true_altitude_deg: f64,
+    pub apparent_altitude_deg: f64,
+}
+
+#[napi(object)]
+pub struct SolarWhereResult {
+    pub longitude: f64,
+    pub latitude: f64,
+    pub central: bool,
+    pub umbra_touches_globe: bool,
+    pub umbra_is_total: bool,
+    pub how: SolarHowResult,
+}
+
+fn solar_how_result(a: &SolarAttributes) -> SolarHowResult {
+    SolarHowResult {
+        kind: match a.kind {
+            LocalKind::None => 0,
+            LocalKind::Partial => 16,
+            LocalKind::Annular => 8,
+            LocalKind::Total => 4,
+        },
+        axis_pierces_globe: a.axis_pierces_globe,
+        diameter_fraction: a.diameter_fraction,
+        moon_sun_diameter_ratio: a.moon_sun_diameter_ratio,
+        obscuration: a.obscuration,
+        core_shadow_km: a.core_shadow_km,
+        separation_deg: a.separation_deg,
+        azimuth_south_deg: a.azimuth_south_deg,
+        true_altitude_deg: a.true_altitude_deg,
+        apparent_altitude_deg: a.apparent_altitude_deg,
+    }
+}
+
+#[napi(object)]
+pub struct SolarWhenLocResult {
+    pub maximum: f64,
+    pub first: f64,
+    pub second: Option<f64>,
+    pub third: Option<f64>,
+    pub fourth: f64,
+    /// Apparent altitude of the Sun's centre at each contact (degrees).
+    pub first_altitude: Option<f64>,
+    pub second_altitude: Option<f64>,
+    pub third_altitude: Option<f64>,
+    pub fourth_altitude: Option<f64>,
+    /// The Sun crosses the horizon during the eclipse and is below it at the maximum.
+    pub horizon_crossing: Option<f64>,
+    pub horizon_rising: bool,
+    pub how: SolarHowResult,
 }
 
 #[napi(object)]
@@ -1989,6 +2069,131 @@ impl Engine {
             center_end: found.center_end_ut,
             gamma: found.gamma,
             noon: found.noon_ut.unwrap_or(0.0),
+        })
+    }
+
+    /// Sun and Moon with the TT of the instant, for the local-circumstance modules.
+    fn sample_ut(&mut self, jd_ut: f64) -> Result<Sample> {
+        let (_, tt, _) = self.epoch_from_ut(jd_ut)?;
+        Ok(Sample {
+            bodies: self.sun_moon_km(jd_ut)?,
+            tt_jd: tt,
+        })
+    }
+
+    /// `swe_lun_eclipse_how`-shaped: shadow magnitudes at the instant and the Moon's
+    /// height and azimuth from one place.
+    #[napi]
+    pub fn lunar_how_ut(
+        &mut self,
+        jd_ut: f64,
+        longitude_deg_east: f64,
+        latitude_deg: f64,
+        height_m: f64,
+    ) -> Result<LunarHowResult> {
+        let sample = self.sample_ut(jd_ut)?;
+        let place = Place {
+            latitude_deg,
+            longitude_deg_east,
+            height_m,
+        };
+        let a =
+            lunar_attributes::<Error>(&sample, jd_ut, &place).map_err(|e| fail("E_RANGE", e))?;
+        Ok(LunarHowResult {
+            kind: match a.phase {
+                LunarPhase::None => 0,
+                LunarPhase::Penumbral => 64,
+                LunarPhase::Partial => 16,
+                LunarPhase::Total => 4,
+            },
+            umbral_magnitude: a.umbral_magnitude,
+            penumbral_magnitude: a.penumbral_magnitude,
+            opposition_distance_deg: a.opposition_distance_deg,
+            azimuth_south_deg: a.azimuth_south_deg,
+            true_altitude_deg: a.true_altitude_deg,
+            apparent_altitude_deg: a.apparent_altitude_deg,
+        })
+    }
+
+    /// `swe_sol_eclipse_how`-shaped: the circumstances of the solar eclipse at one place and
+    /// instant (all zero circumstances when the Sun is below the horizon or nothing is covered).
+    #[napi]
+    pub fn solar_how_ut(
+        &mut self,
+        jd_ut: f64,
+        longitude_deg_east: f64,
+        latitude_deg: f64,
+        height_m: f64,
+    ) -> Result<SolarHowResult> {
+        let sample = self.sample_ut(jd_ut)?;
+        let place = Place {
+            latitude_deg,
+            longitude_deg_east,
+            height_m,
+        };
+        let a =
+            solar_attributes::<Error>(&sample, jd_ut, &place).map_err(|e| fail("E_RANGE", e))?;
+        Ok(solar_how_result(&a))
+    }
+
+    /// `swe_sol_eclipse_where`-shaped: the point of the globe under the shadow axis and the
+    /// circumstances there.
+    #[napi]
+    pub fn solar_where_ut(&mut self, jd_ut: f64) -> Result<SolarWhereResult> {
+        let sample = self.sample_ut(jd_ut)?;
+        let g = shadow_ground_point::<Error>(&sample, jd_ut).map_err(|e| fail("E_RANGE", e))?;
+        let place = Place {
+            latitude_deg: g.latitude_deg,
+            longitude_deg_east: g.longitude_deg_east,
+            height_m: 0.0,
+        };
+        let a =
+            solar_attributes::<Error>(&sample, jd_ut, &place).map_err(|e| fail("E_RANGE", e))?;
+        Ok(SolarWhereResult {
+            longitude: g.longitude_deg_east,
+            latitude: g.latitude_deg,
+            central: g.central,
+            umbra_touches_globe: g.umbra_touches_globe,
+            umbra_is_total: g.umbra_is_total,
+            how: solar_how_result(&a),
+        })
+    }
+
+    /// `swe_sol_eclipse_when_loc`-shaped: the next (or previous) solar eclipse of which the
+    /// place sees at least a partial phase, with the Sun above the horizon at the maximum or at a contact.
+    #[napi]
+    pub fn solar_when_loc_ut(
+        &mut self,
+        jd_ut: f64,
+        longitude_deg_east: f64,
+        latitude_deg: f64,
+        height_m: f64,
+        backward: bool,
+    ) -> Result<SolarWhenLocResult> {
+        let place = Place {
+            latitude_deg,
+            longitude_deg_east,
+            height_m,
+        };
+        let found = next_local_solar_eclipse(|ut| self.sample_ut(ut), &place, jd_ut, backward)
+            .map_err(|e| match e {
+                EclipseError::Position(inner) => inner,
+                other => fail("E_CALC", other),
+            })?;
+        let alt = |i: usize| found.contact_altitudes_deg[i];
+        Ok(SolarWhenLocResult {
+            maximum: found.maximum_ut,
+            first: found.first_contact_ut,
+            second: found.second_contact_ut,
+            third: found.third_contact_ut,
+            fourth: found.fourth_contact_ut,
+            first_altitude: alt(0),
+            second_altitude: alt(1),
+            third_altitude: alt(2),
+            fourth_altitude: alt(3),
+            horizon_crossing: found.horizon_crossing.map(|c| c.0),
+            horizon_rising: found.horizon_crossing.is_some_and(|c| c.1),
+            how: solar_how_result(&found.at_maximum),
         })
     }
 

@@ -1,0 +1,274 @@
+{
+ "schema": "virgostars-ephemeris/local-reference-receipt/1",
+ "kind": "aggregate residuals only; no reference-library output rows, code or binaries are stored",
+ "date": "2026-12-14",
+ "subject": {
+  "package": "bindings/node",
+  "calls": "swe_sol_eclipse_how, swe_sol_eclipse_where, swe_sol_eclipse_when_loc, swe_lun_eclipse_how, swe_lun_eclipse_when_loc",
+  "commit": "feature branch on top of origin/main 4c3f171"
+ },
+ "against_installed_swisseph_0_5_17": {
+  "places": "named cities plus random latitudes within 70-80 degrees, heights 0 or up to 3000 m; random start dates from 1995",
+  "solar_how_and_where": {
+   "how_cases": 3600,
+   "how_rflag_mismatches": 0,
+   "how_mismatch_pairs": {},
+   "key_mismatches": 0,
+   "where_cases": 600,
+   "where_rflag_mismatches": 0,
+   "stats": {
+    "azimuth(arcsec)": {
+     "n": 3600,
+     "rms": 0.131384,
+     "max": 0.333372
+    },
+    "trueAltitude(arcsec)": {
+     "n": 3600,
+     "rms": 0.104135,
+     "max": 0.321533
+    },
+    "apparentAltitude(arcsec)": {
+     "n": 3600,
+     "rms": 0.104075,
+     "max": 0.321533
+    },
+    "moonToSunAngularDistance(arcsec)": {
+     "n": 3600,
+     "rms": 0.141205,
+     "max": 0.419274
+    },
+    "solarDiameterFraction": {
+     "n": 1116,
+     "rms": 7.1e-05,
+     "max": 0.000205
+    },
+    "lonarToSolarDiameterRatio": {
+     "n": 1116,
+     "rms": 1e-06,
+     "max": 2e-06
+    },
+    "solarDiscFraction": {
+     "n": 1116,
+     "rms": 7.7e-05,
+     "max": 0.000247
+    },
+    "eclipseMagnitude": {
+     "n": 1116,
+     "rms": 7.1e-05,
+     "max": 0.000205
+    },
+    "coreShadow(km)": {
+     "n": 1116,
+     "rms": 0.087638,
+     "max": 1.41417
+    },
+    "where longitude(deg)": {
+     "n": 600,
+     "rms": 0.110385,
+     "max": 0.287739
+    },
+    "where latitude(deg)": {
+     "n": 600,
+     "rms": 0.065755,
+     "max": 0.15524
+    },
+    "where solarDiameterFraction": {
+     "n": 600,
+     "rms": 0.000531,
+     "max": 0.003149
+    },
+    "where coreShadow(km)": {
+     "n": 600,
+     "rms": 0.063082,
+     "max": 0.17799
+    }
+   }
+  },
+  "solar_when_loc": {
+   "cases": 600,
+   "eclipse_mismatches": 0,
+   "flag_mismatches": 0,
+   "flag_pairs": {},
+   "key_mismatches": 0,
+   "our_errors": 4,
+   "stats": {
+    "maximum (s)": {
+     "n": 596,
+     "rms": 0.76333,
+     "max": 3.41318
+    },
+    "first (s)": {
+     "n": 596,
+     "rms": 0.87765,
+     "max": 5.80254
+    },
+    "second (s)": {
+     "n": 14,
+     "rms": 9.54462,
+     "max": 16.52938
+    },
+    "third (s)": {
+     "n": 14,
+     "rms": 10.85196,
+     "max": 19.11645
+    },
+    "forth (s)": {
+     "n": 596,
+     "rms": 0.77808,
+     "max": 3.27791
+    },
+    "solarDiameterFraction": {
+     "n": 596,
+     "rms": 7e-05,
+     "max": 0.00071
+    },
+    "solarDiscFraction": {
+     "n": 596,
+     "rms": 6e-05,
+     "max": 0.00067
+    },
+    "eclipseMagnitude": {
+     "n": 596,
+     "rms": 6e-05,
+     "max": 0.00071
+    },
+    "azimuth (arcsec)": {
+     "n": 596,
+     "rms": 21.45004,
+     "max": 211.56051
+    },
+    "apparentAltitude (arcsec)": {
+     "n": 596,
+     "rms": 7.68105,
+     "max": 37.68777
+    }
+   }
+  },
+  "lunar_how": {
+   "cases": 2400,
+   "rflag_mismatches": 0,
+   "key_mismatches": 0,
+   "stats": {
+    "umbralMagnitude": {
+     "n": 2400,
+     "rms": 0.00018,
+     "max": 0.00066
+    },
+    "penumbralMagnitude": {
+     "n": 2400,
+     "rms": 0.00021,
+     "max": 0.00044
+    },
+    "oppositeDegreeDist": {
+     "n": 2400,
+     "rms": 3e-05,
+     "max": 7e-05
+    },
+    "magnitude": {
+     "n": 2400,
+     "rms": 0.00018,
+     "max": 0.00066
+    },
+    "azimuth\"": {
+     "n": 2400,
+     "rms": 0.49822,
+     "max": 8.21634
+    },
+    "trueAlt\"": {
+     "n": 2400,
+     "rms": 0.16531,
+     "max": 0.62281
+    },
+    "appAlt\"": {
+     "n": 2400,
+     "rms": 0.16479,
+     "max": 0.62262
+    }
+   }
+  },
+  "lunar_when_loc": {
+   "cases": 600,
+   "eclipse_mismatches": 1,
+   "flag_mismatches": 0,
+   "flag_pairs": {},
+   "presence_mismatches": 0,
+   "key_mismatches": 0,
+   "our_errors": 0,
+   "stats": {
+    "maximum (s)": {
+     "n": 599,
+     "rms": 0.95924,
+     "max": 3.62911
+    },
+    "penumbralBegin (s)": {
+     "n": 438,
+     "rms": 1.22774,
+     "max": 9.42924
+    },
+    "moonSet (s)": {
+     "n": 155,
+     "rms": 0.11282,
+     "max": 0.9242
+    },
+    "umbralMagnitude": {
+     "n": 599,
+     "rms": 0.00027,
+     "max": 0.00077
+    },
+    "penumbralMagnitude": {
+     "n": 599,
+     "rms": 0.00021,
+     "max": 0.00084
+    },
+    "moonDistanceFromOpposition": {
+     "n": 599,
+     "rms": 4e-05,
+     "max": 0.00031
+    },
+    "azimuth (arcsec)": {
+     "n": 599,
+     "rms": 14.40151,
+     "max": 111.78977
+    },
+    "apparentAltitude (arcsec)": {
+     "n": 599,
+     "rms": 9.37871,
+     "max": 50.99777
+    },
+    "partialBegin (s)": {
+     "n": 285,
+     "rms": 2.23987,
+     "max": 7.82643
+    },
+    "partialEnd (s)": {
+     "n": 281,
+     "rms": 1.97477,
+     "max": 8.24071
+    },
+    "penumbralEnd (s)": {
+     "n": 444,
+     "rms": 1.24714,
+     "max": 9.14382
+    },
+    "moonRise (s)": {
+     "n": 161,
+     "rms": 0.12025,
+     "max": 0.93852
+    },
+    "totalBegin (s)": {
+     "n": 182,
+     "rms": 8.40445,
+     "max": 41.83003
+    },
+    "totalEnd (s)": {
+     "n": 177,
+     "rms": 8.74254,
+     "max": 42.91785
+    }
+   }
+  },
+  "notes": [
+   "our_errors in solar_when_loc are searches that ran past 2027-06-27 UT, the end of the range without a DeltaT table."
+  ]
+ }
+}

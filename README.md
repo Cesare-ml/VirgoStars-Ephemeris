@@ -101,6 +101,7 @@ Provide verifiable astronomical quantities to [Astrological Functions](https://g
 - [Horizon coordinates, refraction, rise/set and transits (azalt, refrac, rise_trans), compared with swisseph 0.5.17](docs/MVP2_HORIZON_EVENTS_2026-11-16.md)
 - [`swe_houses` facade: vertex, East Point, co-ascendants, cusps via astrological-functions, compared with swisseph 0.5.17](docs/MVP2_HOUSES_FACADE_2026-11-16.md)
 - [Global solar and lunar eclipses (`swe_sol_eclipse_when_glob`, `swe_lun_eclipse_when`), compared with swisseph 0.5.17](docs/MVP2_ECLIPSES_2026-11-16.md)
+- [Local eclipse circumstances (`how`, `where`, `when_loc`), compared with swisseph 0.5.17](docs/MVP2_ECLIPSES_LOCAL_2026-12-14.md)
 - [Functional coverage target](docs/FEATURE_COVERAGE.md)
 - [Backend-first Swiss-style compatibility inventory](docs/BACKEND_SWISS_COMPATIBILITY_2026-11-10.md)
 - [Work packages for contributors and AI agents](docs/BACKEND_WORK_PACKAGES_2026-11-10.md)

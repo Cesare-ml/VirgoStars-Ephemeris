@@ -49,7 +49,7 @@ use crate::eclipse::{
 };
 use crate::wgs84_ecef::{WGS84_EQUATORIAL_RADIUS_M, WGS84_INVERSE_FLATTENING};
 
-const EQUATORIAL_KM: f64 = WGS84_EQUATORIAL_RADIUS_M / 1000.0;
+pub(crate) const EQUATORIAL_KM: f64 = WGS84_EQUATORIAL_RADIUS_M / 1000.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SolarKind {
@@ -99,19 +99,19 @@ fn norm(a: V3) -> f64 {
 
 /// The shadow at one instant.
 #[derive(Clone, Copy, Debug)]
-struct Shadow {
+pub(crate) struct Shadow {
     /// Unit vector from the Moon to the Sun.
-    u: V3,
+    pub(crate) u: V3,
     /// Vector from the geocentre to the nearest point of the axis (⟂ u).
-    w: V3,
+    pub(crate) w: V3,
     /// Coordinate along `u` of the penumbra apex and of the umbra apex.
-    z_penumbra_apex: f64,
-    z_umbra_apex: f64,
-    tan_f1: f64,
-    tan_f2: f64,
+    pub(crate) z_penumbra_apex: f64,
+    pub(crate) z_umbra_apex: f64,
+    pub(crate) tan_f1: f64,
+    pub(crate) tan_f2: f64,
 }
 
-fn shadow(p: &SunMoon) -> Shadow {
+pub(crate) fn shadow(p: &SunMoon) -> Shadow {
     let sm = sub(p.sun_km, p.moon_km);
     let d = norm(sm);
     let u = scale(sm, 1.0 / d);
@@ -129,19 +129,19 @@ fn shadow(p: &SunMoon) -> Shadow {
     }
 }
 
-fn semi_minor_km() -> f64 {
+pub(crate) fn semi_minor_km() -> f64 {
     EQUATORIAL_KM * (1.0 - 1.0 / WGS84_INVERSE_FLATTENING)
 }
 
 /// Point of the ellipsoid whose outward normal is parallel to `n`.
-fn support_point(n: V3) -> V3 {
+pub(crate) fn support_point(n: V3) -> V3 {
     let (a, b) = (EQUATORIAL_KM, semi_minor_km());
     let q = (a * a * (n[0] * n[0] + n[1] * n[1]) + b * b * n[2] * n[2]).sqrt();
     [a * a * n[0] / q, a * a * n[1] / q, b * b * n[2] / q]
 }
 
 /// `min over the ellipsoid of ρ(P) + k z(P)`, by fixed-point iteration of tangency.
-fn min_over_globe(s: &Shadow, k: f64) -> f64 {
+pub(crate) fn min_over_globe(s: &Shadow, k: f64) -> f64 {
     let f = |p: V3| {
         let z = dot(p, s.u);
         let perp = sub(sub(p, scale(s.u, z)), s.w);
@@ -178,7 +178,7 @@ fn min_over_globe(s: &Shadow, k: f64) -> f64 {
 }
 
 /// The two coordinates `z` at which the axis meets the globe, if it does.
-fn axis_entries(s: &Shadow) -> Option<(f64, f64)> {
+pub(crate) fn axis_entries(s: &Shadow) -> Option<(f64, f64)> {
     let (a, b) = (EQUATORIAL_KM, semi_minor_km());
     let q = |v: V3, c: V3| (v[0] * c[0] + v[1] * c[1]) / (a * a) + v[2] * c[2] / (b * b);
     let (qa, qb, qc) = (q(s.u, s.u), q(s.w, s.u), q(s.w, s.w) - 1.0);
@@ -201,7 +201,7 @@ fn penumbra_margin(s: &Shadow) -> f64 {
 }
 
 /// Margin of the umbra or antumbra over the globe.
-fn umbra_margin(s: &Shadow) -> f64 {
+pub(crate) fn umbra_margin(s: &Shadow) -> f64 {
     if let Some((z1, z2)) = axis_entries(s) {
         let reach = (z1 - s.z_umbra_apex).abs().max((z2 - s.z_umbra_apex).abs());
         return -reach * s.tan_f2;
@@ -427,7 +427,7 @@ where
 
 /// The point of the globe under the axis: where the axis enters (Sun side) or, if it misses
 /// the globe, the surface point nearest to it.
-fn ground_point(s: &Shadow) -> V3 {
+pub(crate) fn ground_point(s: &Shadow) -> V3 {
     match axis_entries(s) {
         Some((_, z_near)) => add(s.w, scale(s.u, z_near)),
         None => support_point(s.w),

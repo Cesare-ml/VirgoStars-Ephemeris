@@ -280,6 +280,26 @@ class Engine {
     return this._call(() => this._native.solarEclipseUt(jdUt, Boolean(backward)));
   }
 
+  /** Lunar-eclipse shadow magnitudes at a UT instant and the Moon's height from a place. */
+  lunarHowUt(jdUt, lonDegEast, latDeg, heightM) {
+    return this._call(() => this._native.lunarHowUt(jdUt, lonDegEast, latDeg, heightM));
+  }
+
+  /** Topocentric solar-eclipse circumstances at a place and a UT instant (see solar_local). */
+  solarHowUt(jdUt, lonDegEast, latDeg, heightM) {
+    return this._call(() => this._native.solarHowUt(jdUt, lonDegEast, latDeg, heightM));
+  }
+
+  /** The point of the globe under the shadow axis at a UT instant, with the circumstances there. */
+  solarWhereUt(jdUt) {
+    return this._call(() => this._native.solarWhereUt(jdUt));
+  }
+
+  /** Next (or previous) solar eclipse seen from a place, with local contacts (see solar_local). */
+  solarWhenLocUt(jdUt, lonDegEast, latDeg, heightM, backward = false) {
+    return this._call(() => this._native.solarWhenLocUt(jdUt, lonDegEast, latDeg, heightM, Boolean(backward)));
+  }
+
   /** Explicit policy: 'strict' | 'traditional' | 'experimental'. */
   loadHipparcos(hip2Path, hips, policy) {
     return this._call(() => this._native.loadHipparcos(hip2Path, hips, policy));
@@ -414,6 +434,101 @@ function lenientJulday(year, month, day, hour, gregorian) {
 // The reference reports -2 ("no event") when the first event is more than about
 // 26 hours after the start (measured: found at 1.0811 d, missed at 1.0855 d).
 const SWISS_EVENT_WINDOW_DAYS = 26 / 24;
+
+function withoutRflag(o) {
+  const { rflag, ...rest } = o;
+  return rest;
+}
+
+/** The reference's attribute set of swe_sol_eclipse_how / _where; Saros numbers are not computed (0). */
+function solarHowShape(h, covered, centralityBit) {
+  const shown = covered && h.diameterFraction > 0;
+  const total = h.kind === 4 || h.kind === 8;
+  return {
+    rflag: shown ? h.kind | 128 | centralityBit : 0,
+    solarDiameterFraction: shown ? h.diameterFraction : 0,
+    lonarToSolarDiameterRatio: shown ? h.moonSunDiameterRatio : 0,
+    solarDiscFraction: shown ? h.obscuration : 0,
+    coreShadow: shown ? h.coreShadowKm : 0,
+    azimuth: h.azimuthSouthDeg,
+    trueAltitude: h.trueAltitudeDeg,
+    apparentAltitude: h.apparentAltitudeDeg,
+    moonToSunAngularDistance: h.separationDeg,
+    eclipseMagnitude: shown ? (total ? h.moonSunDiameterRatio : h.diameterFraction) : 0,
+    sarosNumber: 0,
+    sarosMember: 0,
+  };
+}
+
+/**
+ * What one place sees of a lunar eclipse, with the reference's conventions: contacts
+ * before moonrise or after moonset are 0, and a maximum that is not visible is replaced by
+ * that instant. `null` when the Moon is down for the whole eclipse.
+ */
+function localLunarCircumstances(engine, e, lon, lat, height) {
+  const z = (x) => (x === null || x === undefined ? 0 : x);
+  const contacts = {
+    partialBegin: z(e.partialBegin), partialEnd: z(e.partialEnd), totalBegin: z(e.totalBegin),
+    totalEnd: z(e.totalEnd), penumbralBegin: e.penumbralBegin, penumbralEnd: e.penumbralEnd,
+  };
+  const bits = {
+    partialBegin: 512, totalBegin: 1024, totalEnd: 2048, partialEnd: 4096,
+    penumbralBegin: 8192, penumbralEnd: 16384,
+  };
+  const isUp = (t) => engine.lunarHowUt(t, lon, lat, height).apparentAltitudeDeg > 0;
+  let rflag = 0;
+  for (const [name, bit] of Object.entries(bits)) {
+    if (contacts[name] && isUp(contacts[name])) rflag |= bit | 128;
+  }
+  if (isUp(e.maximum)) rflag |= 256 | 128;
+  if (!(rflag & 128)) return null;
+
+  const horizon = (event) => engine.riseTransUt(
+    contacts.penumbralBegin - 0.001, constants.SE_MOON, event | constants.SE_BIT_DISC_BOTTOM,
+    lon, lat, height, 0, 0, 2);
+  const rise = horizon(constants.SE_CALC_RISE);
+  const set = horizon(constants.SE_CALC_SET);
+  const { penumbralBegin: first, penumbralEnd: last } = contacts;
+  if (rise !== null && set !== null && set > rise && rise > last) return null;
+  let maximum = e.maximum;
+  let moonRise = 0;
+  let moonSet = 0;
+  // As the reference does, only when both events exist (near the poles one may be days away).
+  if (rise !== null && set !== null) {
+    const trueMaximum = maximum;
+    if (rise > first && rise < last) {
+      moonRise = rise;
+      for (const name of Object.keys(bits)) if (contacts[name] && contacts[name] < rise) contacts[name] = 0;
+    }
+    if (set > first && set < last) {
+      moonSet = set;
+      for (const name of Object.keys(bits)) if (contacts[name] > set) contacts[name] = 0;
+    }
+    // A maximum that is not seen is reported at the set that precedes it, else at the rise that follows.
+    if (moonSet && trueMaximum > moonSet) maximum = moonSet;
+    else if (moonRise && trueMaximum < moonRise) maximum = moonRise;
+  }
+  const h = engine.lunarHowUt(maximum, lon, lat, height);
+  const shape = lunarHowShape(h);
+  return {
+    rflag: rflag | h.kind, maximum,
+    partialBegin: contacts.partialBegin, partialEnd: contacts.partialEnd,
+    totalBegin: contacts.totalBegin, totalEnd: contacts.totalEnd,
+    penumbralBegin: contacts.penumbralBegin, penumbralEnd: contacts.penumbralEnd,
+    moonRise, moonSet,
+    umbralMagnitude: shape.umbralMagnitude, penumbralMagnitude: shape.penumbralMagnitude,
+    azimuth: shape.azimuth, trueAltitude: shape.trueAltitude, apparentAltitude: shape.apparentAltitude,
+    moonDistanceFromOpposition: h.kind === 0 ? 0 : h.oppositionDistanceDeg, sarosNumber: 0, sarosMember: 0,
+  };
+}
+
+function lunarHowShape(h) {
+  return {
+    // The reference clamps the umbral magnitude at 0 but lets the penumbral one go negative.
+    umbralMagnitude: Math.max(0, h.umbralMagnitude), penumbralMagnitude: h.penumbralMagnitude,
+    azimuth: h.azimuthSouthDeg, trueAltitude: h.trueAltitudeDeg, apparentAltitude: h.apparentAltitudeDeg,
+  };
+}
 
 function eclipseTypeMatches(kind, wanted) {
   const typeBits = wanted & (4 | 8 | 16 | 32);
@@ -735,6 +850,94 @@ function createSwissShapedFacade(engine, { acceptSwiephFlag = false, provenance 
           t = e.maximum + (backward ? -20 : 20);
         }
         throw coded('E_CALC', 'no eclipse of the requested type found within 400 eclipses');
+      })),
+    // swe_lun_eclipse_how(tjd_ut, ifl, geolon, geolat, geoalt[, cb])
+    swe_lun_eclipse_how: (...args) =>
+      deliver(args, guarded(() => {
+        const [jd, ifl, lon, lat, alt] = args;
+        checkEclipseFlags(ifl);
+        const h = engine.lunarHowUt(jd, lon, lat, alt ?? 0);
+        const rflag = h.kind !== 0 && h.apparentAltitudeDeg > 0 ? h.kind : 0;
+        const shape = lunarHowShape(h);
+        return {
+          rflag, umbralMagnitude: shape.umbralMagnitude, penumbralMagnitude: shape.penumbralMagnitude,
+          azimuth: shape.azimuth, trueAltitude: shape.trueAltitude, apparentAltitude: shape.apparentAltitude,
+          oppositeDegreeDist: h.kind === 0 ? 0 : h.oppositionDistanceDeg, magnitude: shape.umbralMagnitude, sarosNumber: 0, sarosMember: 0,
+        };
+      })),
+    // swe_lun_eclipse_when_loc(tjd_ut, ifl, geolon, geolat, geoalt, backward[, cb])
+    swe_lun_eclipse_when_loc: (...args) =>
+      deliver(args, guarded(() => {
+        const [jd, ifl, lon, lat, alt, backward] = args;
+        checkEclipseFlags(ifl);
+        const height = alt ?? 0;
+        let start = jd;
+        for (let guard = 0; guard < 100; guard += 1) {
+          const e = engine.lunarEclipseUt(start, Boolean(backward));
+          start = e.maximum + (backward ? -20 : 20);
+          const found = localLunarCircumstances(engine, e, lon, lat, height);
+          if (found) return found;
+        }
+        throw coded('E_CALC', 'no lunar eclipse visible from this place within 100 eclipses');
+      })),
+    // swe_sol_eclipse_how(tjd_ut, ifl, geolon, geolat, geoalt[, cb])
+    swe_sol_eclipse_how: (...args) =>
+      deliver(args, guarded(() => {
+        const [jd, ifl, lon, lat, alt] = args;
+        checkEclipseFlags(ifl);
+        const h = engine.solarHowUt(jd, lon, lat, alt ?? 0);
+        return solarHowShape(h, h.kind !== 0 && h.apparentAltitudeDeg > 0, h.axisPiercesGlobe ? 1 : 2);
+      })),
+    // swe_sol_eclipse_where(tjd_ut, ifl[, cb])
+    swe_sol_eclipse_where: (...args) =>
+      deliver(args, guarded(() => {
+        const [jd, ifl] = args;
+        checkEclipseFlags(ifl);
+        const w = engine.solarWhereUt(jd);
+        const h = w.how;
+        let rflag = 0;
+        if (h.diameterFraction > 0) {
+          if (w.central) rflag = (h.coreShadowKm < 0 ? 4 : 8) | 1;
+          else if (w.umbraTouchesGlobe) rflag = (w.umbraIsTotal ? 4 : 8) | 2;
+          else rflag = 16 | 2;
+        }
+        const out = solarHowShape(h, h.diameterFraction > 0, 0);
+        return { rflag, longitude: w.longitude, latitude: w.latitude, ...withoutRflag(out) };
+      })),
+    // swe_sol_eclipse_when_loc(tjd_ut, ifl, geolon, geolat, geoalt, backward[, cb])
+    swe_sol_eclipse_when_loc: (...args) =>
+      deliver(args, guarded(() => {
+        const [jd, ifl, lon, lat, alt, backward] = args;
+        checkEclipseFlags(ifl);
+        const height = alt ?? 0;
+        const r = engine.solarWhenLocUt(jd, lon, lat, height, Boolean(backward));
+        const up = (a) => a !== null && a !== undefined && a > 0;
+        // When the Sun is not up at the maximum but rises or sets (lower limb) during the
+        // eclipse, the reference reports that instant as the maximum, with its circumstances.
+        const maxVisible = up(r.how.apparentAltitudeDeg);
+        let maxT = r.maximum;
+        let how = r.how;
+        if (!maxVisible) {
+          for (const event of [constants.SE_CALC_RISE, constants.SE_CALC_SET]) {
+            const t = engine.riseTransUt(r.first - 0.001, 0, event | constants.SE_BIT_DISC_BOTTOM, lon, lat, height, 0, 0, 1);
+            if (t !== null && t > r.first && t < r.fourth) {
+              maxT = t;
+              how = engine.solarHowUt(t, lon, lat, height);
+              break;
+            }
+          }
+        }
+        // Bit 2 (non-central) says that the axis misses the globe at the reported instant.
+        let rflag = how.kind | (how.axisPiercesGlobe ? 0 : 2);
+        const visible = [up(r.firstAltitude), up(r.secondAltitude), up(r.thirdAltitude), up(r.fourthAltitude)];
+        if (maxVisible || visible.some(Boolean)) rflag |= 128;
+        if (maxVisible) rflag |= 256;
+        [512, 1024, 2048, 4096].forEach((bit, i) => { if (visible[i]) rflag |= bit; });
+        const z = (x) => (x === null || x === undefined ? 0 : x);
+        return {
+          rflag, maximum: maxT, first: r.first, second: z(r.second), third: z(r.third), forth: r.fourth,
+          ...withoutRflag(solarHowShape(how, true, 0)),
+        };
       })),
     // swe_azalt(tjd_ut, calc_flag, geolon, geolat, geoalt, atpress, attemp, x0, x1, x2[, cb])
     swe_azalt: (...args) =>
